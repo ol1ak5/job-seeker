@@ -126,8 +126,8 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
           </label>
           <span className="text-sm text-ink-faint">{fileName ?? "No file chosen"}</span>
           {busy && (
-            <span className="text-sm text-ink-soft" role="status">
-              Reading it - about fifteen seconds.
+            <span className="text-sm text-brand" role="status">
+              Reading the CV...
             </span>
           )}
         </div>

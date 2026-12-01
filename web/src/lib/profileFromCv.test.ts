@@ -26,6 +26,12 @@ describe("reading Gemini's refusals", () => {
     expect(quotaMessage(perMinute)).toBe("Gemini is busy. Try again in a minute.");
   });
 
+  it("treats an overloaded model as busy", () => {
+    const overloaded = new Error('{"error":{"code":503,"message":"The model is overloaded.","status":"UNAVAILABLE"}}');
+    expect(isRefusal(overloaded)).toBe(true);
+    expect(quotaMessage(overloaded)).toBe("Gemini is busy. Try again in a minute.");
+  });
+
   it("says nothing for an error that is not about quota", () => {
     expect(quotaMessage(new Error("network down"))).toBeNull();
   });

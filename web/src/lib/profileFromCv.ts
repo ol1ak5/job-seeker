@@ -36,13 +36,20 @@ export function isRefusal(error: unknown): boolean {
   return /\b(429|402|404|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|NOT_FOUND/.test(String(error));
 }
 
-/** The words for a quota refusal: a daily limit, or one per minute. */
+/** Gemini is overloaded for a moment: the same model may answer seconds later. */
+export function isBusy(error: unknown): boolean {
+  return /\b503\b|UNAVAILABLE|overloaded/i.test(String(error));
+}
+
+/** The words for a refusal: a daily limit, or one that passes in a minute. */
 export function quotaMessage(error: unknown): string | null {
   const text = String(error);
-  if (!/\b(429|402)\b|RESOURCE_EXHAUSTED/.test(text)) return null;
-  return /per ?day|prepayment/i.test(text)
-    ? "Gemini's daily limit ran out."
-    : "Gemini is busy. Try again in a minute.";
+  if (/\b(429|402)\b|RESOURCE_EXHAUSTED/.test(text)) {
+    return /per ?day|prepayment/i.test(text)
+      ? "Gemini's daily limit ran out."
+      : "Gemini is busy. Try again in a minute.";
+  }
+  return isBusy(error) ? "Gemini is busy. Try again in a minute." : null;
 }
 
 function instructions(tracks: string[]) {
@@ -104,7 +111,11 @@ Produce the profile now.`;
 
   let response;
   let lastError: unknown;
-  for (const model of MODELS) {
+  // Each model gets a second try when Gemini is only overloaded.
+  const attempts = MODELS.flatMap((model) => [model, model]);
+  for (const [i, model] of attempts.entries()) {
+    if (i % 2 === 1 && !isBusy(lastError)) continue;
+    if (i % 2 === 1) await new Promise((resolve) => setTimeout(resolve, 3000));
     try {
       response = await ai.models.generateContent({ model, contents });
       break;
