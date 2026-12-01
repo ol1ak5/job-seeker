@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { UnreadableCv, extractCvText } from "@/lib/cvText";
-import { CvNotUnderstood, profileFromCv } from "@/lib/profileFromCv";
+import { CvNotUnderstood, GeminiQuota, profileFromCv } from "@/lib/profileFromCv";
 import type { NextRequest } from "next/server";
 
 /**
@@ -41,6 +41,11 @@ export async function POST(request: NextRequest) {
     if (exc instanceof UnreadableCv || exc instanceof CvNotUnderstood) {
       return Response.json({ error: exc.message }, { status: 422 });
     }
+    if (exc instanceof GeminiQuota) {
+      return Response.json({ error: exc.message }, { status: 429 });
+    }
+    // Anything else is unexpected: the logs need the real error.
+    console.error("Reading a CV failed:", exc);
     return Response.json(
       { error: "Something went wrong reading that CV. Try again." },
       { status: 500 },

@@ -22,6 +22,29 @@ export type Profile = {
 
 export class CvNotUnderstood extends Error {}
 
+/** Gemini refused because the account is out of requests, not because of the CV. */
+export class GeminiQuota extends Error {}
+
+/**
+ * Pro reads a CV best, but the free tier gives it far fewer requests than
+ * Flash, sometimes none. When Pro is refused or unavailable, Flash does the job.
+ */
+const MODELS = ["gemini-pro-latest", "gemini-flash-latest"];
+
+/** Whether a failed call is worth repeating with the next model. */
+export function isRefusal(error: unknown): boolean {
+  return /\b(429|402|404|503)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|NOT_FOUND/.test(String(error));
+}
+
+/** The words for a quota refusal: a daily limit, or one per minute. */
+export function quotaMessage(error: unknown): string | null {
+  const text = String(error);
+  if (!/\b(429|402)\b|RESOURCE_EXHAUSTED/.test(text)) return null;
+  return /per ?day|prepayment/i.test(text)
+    ? "Gemini's daily limit ran out."
+    : "Gemini is busy. Try again in a minute.";
+}
+
 function instructions(tracks: string[]) {
   return `You convert a CV into a structured profile. Output ONLY data that appears in the CV - never invent employers, dates, metrics, skills or qualifications. Omit anything the CV does not state.
 
@@ -72,15 +95,29 @@ export async function profileFromCv(
   }
 
   const ai = new GoogleGenAI({ apiKey });
-  const response = await ai.models.generateContent({
-    model: "gemini-pro-latest",
-    contents: `${instructions(tracks.length ? tracks : ["general"])}
+  const contents = `${instructions(tracks.length ? tracks : ["general"])}
 
 CV TEXT:
 ${cvText.slice(0, 20000)}
 
-Produce the profile now.`,
-  });
+Produce the profile now.`;
+
+  let response;
+  let lastError: unknown;
+  for (const model of MODELS) {
+    try {
+      response = await ai.models.generateContent({ model, contents });
+      break;
+    } catch (error) {
+      lastError = error;
+      // Logged so the deployment's logs say what Gemini answered.
+      console.error(`Reading a CV with ${model} failed:`, String(error).slice(0, 500));
+      if (!isRefusal(error)) throw error;
+    }
+  }
+  if (!response) {
+    throw new GeminiQuota(quotaMessage(lastError) ?? "Gemini did not answer. Try again later.");
+  }
 
   if (!response.text) {
     throw new CvNotUnderstood("The model returned nothing. Try uploading again.");
