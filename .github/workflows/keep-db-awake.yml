@@ -1,0 +1,25 @@
+name: Keep the database awake
+
+# Supabase's free plan pauses a project after a week with no requests, and the
+# site then fails until someone restores it by hand. One tiny read every three
+# days counts as activity. It reads a single id and prints nothing back.
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Read one row
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --header "apikey: ${SUPABASE_SECRET_KEY}" \
+            "${SUPABASE_URL%/}/rest/v1/jobs?select=id&limit=1"
+          echo "The database answered."
