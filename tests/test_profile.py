@@ -70,14 +70,31 @@ def test_unknown_section_type_exits():
     assert "carousel" in str(exc.value)
 
 
-def test_missing_variant_exits():
+def test_track_created_after_the_cv_was_uploaded():
+    """The site's own order of steps: the CV first, the search afterwards."""
     profile = {"contact": {"name": "X", "details": []},
-               "headline": {"variants": {"energy": "h"}},
+               "headline": {"variants": {"general": "Finance graduate"}},
+               "sections": [{"title": "Experience", "type": "list", "tracks": ["general"],
+                             "items": [{"text": "Analyst"}]}]}
+    text = profile_to_text(profile, TRACKS["energy"])
+    assert "**Finance graduate**" in text
+    assert "- Analyst" in text
+
+
+def test_missing_variant_uses_another_tracks_wording():
+    profile = {"contact": {"name": "X", "details": []},
+               "headline": {"variants": {"ai": "Engineer"}},
                "sections": [{"title": "S", "type": "list",
-                             "items": [{"variants": {"ai": "only ai"}}]}]}
-    with pytest.raises(SystemExit) as exc:
-        profile_to_text(profile, TRACKS["energy"])
-    assert "energy" in str(exc.value)
+                             "items": [{"variants": {"ai": "Built a model"}},
+                                       {"variants": {"energy": "", "ai": "Left out"}}]}]}
+    text = profile_to_text(profile, TRACKS["energy"])
+    assert "**Engineer**" in text and "- Built a model" in text
+    assert "Left out" not in text
+
+
+def test_profile_without_a_headline_still_renders():
+    profile = {"contact": {"name": "X", "details": []}, "sections": []}
+    assert "**" not in profile_to_text(profile, TRACKS["energy"])
 
 
 def test_subitems_label_is_its_own_block():

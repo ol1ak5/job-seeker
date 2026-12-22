@@ -57,7 +57,7 @@ function instructions(tracks: string[]) {
 
 Schema:
 - contact: {name, details: [strings - location, phone, email, links]}
-- headline: {variants: {<track>: '<one-line positioning>'}} for each of these tracks: ${tracks.join(", ")}
+- headline: {default: '<one-line positioning that fits any role>', variants: {<track>: '<one-line positioning>'}} with a variant for each of these tracks: ${tracks.join(", ")}
 - sections: ordered list; each {title, type, items, tracks?} where type is:
   * entries - jobs/projects: items have heading, subheading?, dates?, bullets[{default: text}], subitems?
   * categories - skills: items have label and values[]

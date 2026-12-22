@@ -36,23 +36,29 @@ def _clean(text) -> str:
     return re.sub(r"\s{2,}", " ", str(text)).strip()
 
 
+# What the site calls the track when a CV is uploaded before any search exists.
+_NO_TRACK_YET = "general"
+
+
 def _visible(item: dict, track_name: str) -> bool:
     """No `tracks:` key means the item shows on every track."""
     tracks = item.get("tracks")
-    return tracks is None or track_name in tracks
+    return not tracks or track_name in tracks or _NO_TRACK_YET in tracks
 
 
 def _variant_text(item: dict, track_name: str) -> str:
-    """Text for this track. Explicit empty variant means omit; missing both is an error."""
+    """Text for this track. An explicit empty variant means omit.
+
+    A CV is read once, with wording for the tracks that existed that day. A
+    track created later has none of its own, so it gets the default, or else
+    the wording of another track: it is still what the CV says.
+    """
     variants = item.get("variants") or {}
     if track_name in variants:
         return variants[track_name] or ""
-    text = item.get("default")
-    if text is None:
-        raise SystemExit(
-            f"Profile item has no text for track '{track_name}': add "
-            f"'variants.{track_name}' or a 'default'. Item keys: {sorted(item)}.")
-    return text
+    if item.get("default"):
+        return item["default"]
+    return variants.get(_NO_TRACK_YET) or next((v for v in variants.values() if v), "")
 
 
 def _item_text(item: dict, track_name: str) -> str:
@@ -166,7 +172,9 @@ def profile_to_text(profile: dict, track: TrackConfig) -> str:
     out: list[str] = []
     contact = profile["contact"]
     out.append(f"# {contact['name']}")
-    out.append(f"**{_clean(_variant_text(profile['headline'], name))}**")
+    headline = _clean(_variant_text(profile.get("headline") or {}, name))
+    if headline:
+        out.append(f"**{headline}**")
     details = [d if isinstance(d, str) else d.get("value", "")
                for d in contact.get("details", [])]
     out.append(" · ".join(d for d in details if d))
