@@ -85,7 +85,7 @@ export default function AddVacancy({
     "mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint/70 focus:border-brand";
 
   return (
-    <Frame outer="mt-6">
+    <Frame className="mt-6">
       <form onSubmit={save} className="space-y-4 p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

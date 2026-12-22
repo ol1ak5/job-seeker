@@ -71,7 +71,7 @@ export default function CvReader({ cv }: { cv: Cv }) {
   });
 
   return (
-    <Frame className="">
+    <Frame>
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line-soft px-5 py-3">
         <div>
           <h2 className="text-sm font-medium text-ink">

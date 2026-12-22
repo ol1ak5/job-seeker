@@ -13,7 +13,10 @@ import {
 } from "@/lib/tracks";
 import { countryCode } from "@/lib/publicSearch";
 import { useState } from "react";
-import Frame from "@/components/Frame";
+import Section from "@/components/Section";
+
+const FIELD =
+  "w-full rounded-lg border border-field bg-field px-4 py-2.5 text-[15px] text-ink transition-colors duration-150 outline-none placeholder:text-ink-faint focus:border-brand";
 
 type Draft = { id: string | null; label: string; data: TrackData };
 
@@ -160,34 +163,32 @@ export default function TrackForm({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[13rem_1fr]">
+    <div>
       {/* ------------------------------------------------- the saved searches */}
-      <nav aria-label="Saved searches" className="flex flex-col gap-1">
-        {tracks.map((track) => (
-          <button
-            key={track.id}
-            onClick={() => {
-              setDraft(draftOf(track));
-              setStatus(null);
-            }}
-            className={`cursor-pointer rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 ${
-              draft.id === track.id
-                ? "bg-brand/10 font-medium text-brand"
-                : "text-ink-soft hover:bg-line-soft"
-            }`}
-          >
-            {track.label || track.name}
-          </button>
-        ))}
-        <button
-          onClick={() => {
-            setDraft(blankDraft());
-            setStatus(null);
-          }}
-          className="flex h-11 cursor-pointer items-center rounded-lg border border-dashed border-line px-3 text-left text-sm text-ink-faint transition-colors duration-150 hover:border-brand hover:text-brand"
-        >
-          + New search
-        </button>
+      <nav
+        aria-label="Saved searches"
+        className="mb-11 flex flex-wrap justify-center gap-x-8 gap-y-3 text-base"
+      >
+        {[...tracks, null].map((track) => {
+          const current = draft.id === (track?.id ?? null);
+          return (
+            <button
+              key={track?.id ?? "new"}
+              onClick={() => {
+                setDraft(track ? draftOf(track) : blankDraft());
+                setStatus(null);
+              }}
+              aria-current={current ? "true" : undefined}
+              className={`cursor-pointer border-b-2 pb-1 transition-colors duration-150 ${
+                current
+                  ? "border-brand font-medium text-brand"
+                  : "border-transparent text-ink-faint hover:text-brand"
+              }`}
+            >
+              {track ? track.label || track.name : "+ New search"}
+            </button>
+          );
+        })}
       </nav>
 
       {/* ------------------------------------------------------------ the form */}
@@ -196,214 +197,215 @@ export default function TrackForm({
           e.preventDefault();
           save();
         }}
-        className="space-y-6"
       >
-        <Frame className="space-y-4 p-5">
-          <SingleTagInput
-            key={`label-${draft.id ?? "new"}`}
-            id="label"
-            label="What are you looking for?"
-            value={draft.label}
-            placeholder="Type a job title or field"
-            onChange={(label) => {
-              setDraft((d) => ({ ...d, label }));
-              setStatus(null);
-            }}
-          />
+        <Section title="The search" text="What it is called and where it looks.">
+          <div className="space-y-5">
+            <SingleTagInput
+              key={`label-${draft.id ?? "new"}`}
+              id="label"
+              label="Name"
+              hint="What you are looking for, in a few words."
+              value={draft.label}
+              placeholder="Type a job title or field"
+              onChange={(label) => {
+                setDraft((d) => ({ ...d, label }));
+                setStatus(null);
+              }}
+            />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CountryInput
-              key={draft.id ?? "new"}
-              code={draft.data.adzuna_country}
-              onChange={(adzuna_country) => setData({ adzuna_country })}
+            <div className="grid gap-x-7 gap-y-5 sm:grid-cols-2">
+              <CountryInput
+                key={draft.id ?? "new"}
+                code={draft.data.adzuna_country}
+                onChange={(adzuna_country) => setData({ adzuna_country })}
+              />
+
+              <TagInput
+                id="locations"
+                places
+                label="City"
+                hint="Only these cities are kept. Leave empty for any."
+                values={filters.locations}
+                placeholder="Type a city"
+                onChange={(locations) => setFilters({ locations })}
+              />
+            </div>
+
+            <TagInput
+              id="authorised_in"
+              places
+              label="Where you are authorised to work"
+              hint="Remote roles based in other countries are left out, and postings that ask for the right to work elsewhere get a warning. Leave empty to skip this check."
+              values={filters.authorised_in}
+              placeholder="Type a country"
+              onChange={(authorised_in) => setFilters({ authorised_in })}
+            />
+
+            <div>
+              <p id="remote" className="text-sm font-medium text-ink">
+                Remote roles
+              </p>
+              <label className="mt-2 flex cursor-pointer items-center gap-3 rounded-lg bg-field px-4 py-2.5 text-[15px] text-ink">
+                <input
+                  type="checkbox"
+                  aria-describedby="remote"
+                  checked={filters.allow_remote}
+                  onChange={(e) => setFilters({ allow_remote: e.target.checked })}
+                  className="h-4 w-4 cursor-pointer accent-brand"
+                />
+                Keep them, wherever they are based
+              </label>
+            </div>
+          </div>
+        </Section>
+
+        <Section title="What counts as a match" text="Leave a field empty to skip that check.">
+          <div className="space-y-5">
+            <TagInput
+              id="queries"
+              label="Job titles to search for"
+              hint="Each one is searched on the job boards separately."
+              values={draft.data.queries}
+              placeholder="Type a job title"
+              onChange={(queries) => setData({ queries })}
             />
 
             <TagInput
-              id="locations"
-              places
-              label="City"
-              hint="Only these cities are kept. Leave empty for any."
-              values={filters.locations}
-              placeholder="Type a city"
-              onChange={(locations) => setFilters({ locations })}
+              id="title_include"
+              label="Words in the job title"
+              hint="Usually the level of the role. Leave empty for any title."
+              values={filters.title_include}
+              placeholder="Type a word"
+              onChange={(title_include) => setFilters({ title_include })}
+            />
+
+            <TagInput
+              id="domain_include"
+              label="Words anywhere in the posting"
+              hint="The field or subject of the work. Leave empty to skip this check."
+              values={filters.domain_include}
+              placeholder="Type a word"
+              onChange={(domain_include) => setFilters({ domain_include })}
             />
           </div>
+        </Section>
 
-          <TagInput
-            id="authorised_in"
-            places
-            label="Where you are authorised to work"
-            hint="Remote roles based in other countries are left out, and postings that ask for the right to work elsewhere get a warning. Leave empty to skip this check."
-            values={filters.authorised_in}
-            placeholder="Type a country"
-            onChange={(authorised_in) => setFilters({ authorised_in })}
-          />
-
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
-            <input
-              type="checkbox"
-              checked={filters.allow_remote}
-              onChange={(e) => setFilters({ allow_remote: e.target.checked })}
-              className="h-4 w-4 cursor-pointer accent-brand"
+        <Section title="What to filter out" text="Checked against the job title.">
+          <div className="space-y-5">
+            <TagInput
+              id="title_exclude"
+              label="Seniority"
+              hint="Levels you do not want, above or below yours. Checked against the job title."
+              values={filters.title_exclude}
+              placeholder="Type a word"
+              onChange={(title_exclude) => setFilters({ title_exclude })}
             />
-            Also keep remote roles, wherever they are based
-          </label>
-        </Frame>
 
-        <Frame className="space-y-4 p-5">
-          <h2 className="text-sm font-semibold text-ink">What counts as a match</h2>
+            <TagInput
+              id="function_exclude"
+              label="Areas"
+              hint="Kinds of work you do not want to see. Checked against the job title."
+              values={filters.function_exclude}
+              placeholder="Type a word"
+              onChange={(function_exclude) => setFilters({ function_exclude })}
+            />
 
-          <TagInput
-            id="queries"
-            label="Job titles to search for"
-            hint="Each one is searched on the job boards separately."
-            values={draft.data.queries}
-            placeholder="Type a job title"
-            onChange={(queries) => setData({ queries })}
-          />
+            <div className="grid gap-x-7 gap-y-5 sm:grid-cols-2">
+              <div title="Postings that state nothing are kept.">
+                <label htmlFor="years" className="block text-sm font-medium text-ink">
+                  Maximum years of experience
+                </label>
+                <input
+                  id="years"
+                  name="search-years"
+                  type="number"
+                  placeholder="No limit"
+                  min={0}
+                  max={40}
+                  value={filters.max_years_experience ?? ""}
+                  onChange={(e) =>
+                    setFilters({
+                      max_years_experience: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                  className={`mt-2 ${FIELD}`}
+                />
+              </div>
 
-          <TagInput
-            id="title_include"
-            label="Words that must appear in the job title"
-            hint="Usually the level of the role. Leave empty for any title."
-            values={filters.title_include}
-            placeholder="Type a word"
-            onChange={(title_include) => setFilters({ title_include })}
-          />
-
-          <TagInput
-            id="domain_include"
-            label="Words that must appear somewhere in the posting"
-            hint="The field or subject of the work. Leave empty to skip this check."
-            values={filters.domain_include}
-            placeholder="Type a word"
-            onChange={(domain_include) => setFilters({ domain_include })}
-          />
-        </Frame>
-
-        <Frame className="space-y-4 p-5">
-          <h2 className="text-sm font-semibold text-ink">What to filter out</h2>
-
-          <TagInput
-            id="title_exclude"
-            label="Seniority to filter out"
-            hint="Levels you do not want, above or below yours. Checked against the job title."
-            values={filters.title_exclude}
-            placeholder="Type a word"
-            onChange={(title_exclude) => setFilters({ title_exclude })}
-          />
-
-          <TagInput
-            id="function_exclude"
-            label="Areas to filter out"
-            hint="Kinds of work you do not want to see. Checked against the job title."
-            values={filters.function_exclude}
-            placeholder="Type a word"
-            onChange={(function_exclude) => setFilters({ function_exclude })}
-          />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="years" className="block text-sm font-medium text-ink">
-                Maximum years of experience asked for
-              </label>
-              <p className="mt-0.5 text-xs text-ink-faint">
-                Postings that state nothing are kept.
-              </p>
-              <input
-                id="years"
-                name="search-years"
-                type="number"
-                placeholder="No limit"
-                min={0}
-                max={40}
-                value={filters.max_years_experience ?? ""}
-                onChange={(e) =>
-                  setFilters({
-                    max_years_experience: e.target.value ? Number(e.target.value) : null,
-                  })
-                }
-                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-brand"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="perCompany" className="block text-sm font-medium text-ink">
-                Most results from one company
-              </label>
-              <p className="mt-0.5 text-xs text-ink-faint">
-                Stops a single large employer filling the list.
-              </p>
-              <input
-                id="perCompany"
-                name="search-per-company"
-                type="number"
-                min={1}
-                max={50}
-                value={filters.max_per_company}
-                onChange={(e) =>
-                  setFilters({ max_per_company: Number(e.target.value) || 1 })
-                }
-                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
-              />
+              <div title="Stops a single large employer filling the list.">
+                <label htmlFor="perCompany" className="block text-sm font-medium text-ink">
+                  Most results from one company
+                </label>
+                <input
+                  id="perCompany"
+                  name="search-per-company"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={filters.max_per_company}
+                  onChange={(e) =>
+                    setFilters({ max_per_company: Number(e.target.value) || 1 })
+                  }
+                  className={`mt-2 ${FIELD}`}
+                />
+              </div>
             </div>
           </div>
-        </Frame>
+        </Section>
 
-        <Frame className="space-y-2 p-5">
-          <label htmlFor="guidance" className="block text-sm font-medium text-ink">
-            Notes for the scorer
-          </label>
-          <p className="text-xs text-ink-faint">
-            Written to the model in plain words before it scores each vacancy: the
-            level you want, firms you admire, and anything that should score badly.
-          </p>
+        <Section
+          title="Notes for the scorer"
+          labelFor="guidance"
+          text="In plain words: the level you want, firms you admire, and anything that should score badly."
+        >
           <textarea
             id="guidance"
             name="search-guidance"
-            rows={6}
+            rows={4}
             value={draft.data.scoring_guidance}
             onChange={(e) => setData({ scoring_guidance: e.target.value })}
             placeholder="Describe the roles you want, what makes you a strong fit, and what should score low."
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm leading-relaxed text-ink outline-none focus:border-brand"
+            className={`block leading-relaxed ${FIELD}`}
           />
-        </Frame>
+        </Section>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={saving || isSaved}
-            className={`min-w-32 rounded-full border px-4 py-2 text-sm transition-colors duration-150 ${
-              isSaved
-                ? "border-line text-ink-soft"
-                : "cursor-pointer border-brand bg-brand font-medium text-white hover:bg-brand-soft disabled:opacity-50"
-            }`}
-          >
-            {saving ? "Saving..." : isSaved ? "Saved" : draft.id ? "Save changes" : "Create search"}
-          </button>
-          {draft.id && (
+        <Section>
+          <div className="flex flex-wrap items-center gap-3">
             <button
-              type="button"
-              onClick={remove}
-              className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm text-ink-soft transition-colors duration-150 hover:border-red-300 hover:text-red-700"
-            >
-              Delete
-            </button>
-          )}
-          {status && (
-            <p
-              role="status"
-              // The button already shows "Saved"; this only announces it.
-              className={`text-sm ${status === "Saved." ? "sr-only" : ""} ${
-                status === "Saved." || status === "Deleted."
-                  ? "text-ink-soft"
-                  : "text-red-700"
+              type="submit"
+              disabled={saving || isSaved}
+              className={`min-w-32 rounded-full border px-4 py-2 text-sm transition-colors duration-150 ${
+                isSaved
+                  ? "border-line text-ink-soft"
+                  : "cursor-pointer border-brand bg-brand font-medium text-white hover:bg-brand-soft disabled:opacity-50"
               }`}
             >
-              {status}
-            </p>
-          )}
-        </div>
+              {saving ? "Saving..." : isSaved ? "Saved" : draft.id ? "Save changes" : "Create search"}
+            </button>
+            {draft.id && (
+              <button
+                type="button"
+                onClick={remove}
+                className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm text-ink-soft transition-colors duration-150 hover:border-red-300 hover:text-red-700"
+              >
+                Delete
+              </button>
+            )}
+            {status && (
+              <p
+                role="status"
+                // The button already shows "Saved"; this only announces it.
+                className={`text-sm ${status === "Saved." ? "sr-only" : ""} ${
+                  status === "Saved." || status === "Deleted."
+                    ? "text-ink-soft"
+                    : "text-red-700"
+                }`}
+              >
+                {status}
+              </p>
+            )}
+          </div>
+        </Section>
       </form>
     </div>
   );

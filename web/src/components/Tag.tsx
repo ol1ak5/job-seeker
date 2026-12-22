@@ -13,7 +13,7 @@ export default function Tag({
   children?: React.ReactNode;
 }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-1 rounded bg-line-soft px-2 py-0.5 text-xs text-ink-soft">
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-[15px] text-ink">
       {children ?? text}
       <button
         type="button"

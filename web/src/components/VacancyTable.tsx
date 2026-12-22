@@ -343,7 +343,7 @@ export default function VacancyTable({
 
   return (
     <section>
-      <div className="mb-3 flex items-center gap-4 text-sm leading-none text-ink-soft">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 text-sm leading-none text-ink-soft">
         <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
           <input
             type="checkbox"
@@ -378,7 +378,7 @@ export default function VacancyTable({
         )}
         {hidden > 0 && <span className="whitespace-nowrap text-ink-faint">{hidden} hidden</span>}
         {removeError && <span className="text-red-700">{removeError}</span>}
-        <div className="ml-auto flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:ml-auto">
           {viewingRemoved && (
             <button
               onClick={() => markRemoved(pool.map((v) => v.id), false)}
@@ -404,7 +404,6 @@ export default function VacancyTable({
         </div>
       </div>
 
-      {/* Framed like the example on the front page: a card inside a card. */}
       <Frame className="overflow-x-auto">
         <table
           className="w-full table-fixed border-separate border-spacing-0 text-left text-sm"

@@ -32,7 +32,7 @@ export default async function ProfilePage() {
         <PageIntro title="Your CV." subtitle="Upload it once, update it any time." />
       </section>
 
-      <div className="mx-auto max-w-4xl px-4 pb-20 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <ProfileUpload initial={(data?.data as Profile) ?? null} />
       </div>
     </main>

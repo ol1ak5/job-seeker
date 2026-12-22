@@ -4,7 +4,7 @@ import { ACCEPTED } from "@/lib/cvText";
 import type { Profile } from "@/lib/profileFromCv";
 import { currentSectionText } from "@/lib/profileText";
 import { useRef, useState } from "react";
-import Frame from "@/components/Frame";
+import Section from "@/components/Section";
 
 /**
  * The upload screen.
@@ -87,17 +87,12 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
   }
 
   return (
-    <div className="space-y-6">
-      <Frame className="p-5">
-        <h2 className="text-sm font-semibold text-ink">
-          Submit your CV
-        </h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          A .pdf, .docx, .txt or .md file. It is read once and stored as
-          structured text.
-        </p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+    <div>
+      <Section
+        title="Submit your CV"
+        text="A .pdf, .docx, .txt or .md file. It is read once and stored as structured text."
+      >
+        <div className="flex flex-wrap items-center gap-4">
           {/* The browser's own file control speaks the browser's language
               ("Seleccionar archivo"); a hidden one behind an English button
               keeps the page in one language. */}
@@ -118,13 +113,13 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
           />
           <label
             htmlFor="cv-file"
-            className={`cursor-pointer rounded-full border border-line px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:border-brand/40 hover:text-brand ${
+            className={`cursor-pointer rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-soft ${
               busy ? "pointer-events-none opacity-50" : ""
             }`}
           >
             Choose a file
           </label>
-          <span className="text-sm text-ink-faint">{fileName ?? "No file chosen"}</span>
+          <span className="text-[15px] text-ink-faint">{fileName ?? "No file chosen"}</span>
           {busy && (
             <span className="text-sm text-brand" role="status">
               Reading the CV...
@@ -142,25 +137,17 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
             Saved. Check below that nothing was lost.
           </p>
         )}
-      </Frame>
+      </Section>
 
       {profile && (
-        <Frame className="p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-sm font-semibold text-ink">What the agent reads</h2>
-            <button
-              onClick={remove}
-              disabled={busy}
-              className="cursor-pointer text-sm text-ink-faint transition-colors duration-150 hover:text-red-700"
-            >
-              Delete my CV
-            </button>
-          </div>
-
-          <p className="mt-3 text-lg font-medium text-ink">
+        <Section
+          title="What the agent reads"
+          text="Your CV as saved here. Uploading a new one replaces any corrections."
+        >
+          <p className="text-xl font-semibold tracking-tight text-ink">
             {profile.contact?.name || "No name found"}
           </p>
-          <p className="mt-0.5 text-sm text-ink-soft">
+          <p className="mt-0.5 text-[15px] text-ink-soft">
             {(profile.contact?.details ?? []).join(" · ") || "No contact details found"}
           </p>
 
@@ -169,17 +156,17 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
               No sections were found. Try a .docx export instead.
             </p>
           ) : (
-            <ul className="mt-5 divide-y divide-line border-y border-line">
+            <ul className="mt-6 space-y-3">
               {profile.sections.map((section) => {
                 const corrected = Boolean(profile.section_edits?.[section.title]?.trim());
                 const open = editing?.title === section.title;
                 return (
-                  <li key={section.title} className="py-3">
+                  <li key={section.title} className="rounded-lg border border-field bg-field px-4 py-2.5 transition-colors duration-150 has-[textarea:focus]:border-brand">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="flex items-center gap-2 text-sm text-ink">
+                      <span className="flex items-baseline gap-3 text-[15px] font-medium text-ink">
                         {section.title}
                         {corrected && (
-                          <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand">
+                          <span className="text-sm font-normal text-ink-faint">
                             Corrected
                           </span>
                         )}
@@ -204,9 +191,9 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
                           rows={Math.min(16, Math.max(5, editing.text.split("\n").length + 1))}
                           spellCheck={false}
                           aria-label={`${section.title}, as the agent reads it`}
-                          className="w-full rounded-xl border border-line bg-surface px-4 py-3 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-brand/50"
+                          className="block w-full bg-transparent font-mono text-[13px] leading-relaxed text-ink outline-none"
                         />
-                        <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <div className="mt-2 mb-1.5 flex flex-wrap items-center gap-3">
                           <button
                             onClick={() => saveSection(section.title, editing.text)}
                             disabled={savingText || editing.text.trim() === currentSectionText(profile, section)}
@@ -237,10 +224,19 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
               {textStatus}
             </p>
           )}
-          <p className="mt-3 text-xs text-ink-faint">
-            What the agent reads is your CV as saved here. Uploading a new CV replaces any corrections.
-          </p>
-        </Frame>
+        </Section>
+      )}
+
+      {profile && (
+        <Section>
+          <button
+            onClick={remove}
+            disabled={busy}
+            className="cursor-pointer text-sm text-ink-faint transition-colors duration-150 hover:text-red-700"
+          >
+            Delete my CV
+          </button>
+        </Section>
       )}
     </div>
   );

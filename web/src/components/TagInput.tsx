@@ -27,6 +27,7 @@ export default function TagInput({
 }: {
   id: string;
   label: string;
+  /** Shown on hover and read out by a screen reader. */
   hint?: string;
   values: string[];
   placeholder?: string;
@@ -56,13 +57,18 @@ export default function TagInput({
   }
 
   return (
-    <div>
+    // The hint is a tooltip, so that the page stays a clean list of fields.
+    <div title={hint}>
       <label htmlFor={id} className="block text-sm font-medium text-ink">
         {label}
       </label>
-      {hint && <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="sr-only">
+          {hint}
+        </p>
+      )}
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 focus-within:border-brand">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-lg border border-field bg-field px-4 py-2.5 transition-colors duration-150 focus-within:border-brand">
         {values.map((value) => (
           <Tag
             key={value}
@@ -74,6 +80,7 @@ export default function TagInput({
             says "search" keeps their autofill icons out. */}
         <input
           id={id}
+          aria-describedby={hint && `${id}-hint`}
           name={`search-${id}`}
           autoComplete="off"
           data-1p-ignore
@@ -84,7 +91,7 @@ export default function TagInput({
           onKeyDown={onKeyDown}
           onBlur={() => draft && add(draft)}
           placeholder={values.length ? "" : placeholder}
-          className="min-w-16 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint"
+          className="min-w-16 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-faint"
         />
       </div>
     </div>

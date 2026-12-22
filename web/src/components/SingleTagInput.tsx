@@ -20,6 +20,7 @@ export default function SingleTagInput({
 }: {
   id: string;
   label: string;
+  /** Shown on hover and read out by a screen reader. */
   hint?: string;
   value: string;
   /** What the tag says, when it is not what was typed. */
@@ -39,13 +40,18 @@ export default function SingleTagInput({
   }
 
   return (
-    <div>
+    // The hint is a tooltip, so that the page stays a clean list of fields.
+    <div title={hint}>
       <label htmlFor={id} className="block text-sm font-medium text-ink">
         {label}
       </label>
-      {hint && <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className="sr-only">
+          {hint}
+        </p>
+      )}
 
-      <div className="mt-1.5 flex items-center rounded-lg border border-line bg-surface px-3 py-2 focus-within:border-brand">
+      <div className="mt-2 flex items-center rounded-lg border border-field bg-field px-4 py-2.5 transition-colors duration-150 focus-within:border-brand">
         {complete && !editing ? (
           <Tag
             text={shown}
@@ -68,6 +74,7 @@ export default function SingleTagInput({
         ) : (
           <input
             id={id}
+            aria-describedby={hint && `${id}-hint`}
             name={`search-${id}`}
             value={value}
             autoFocus={takeFocus}
@@ -89,7 +96,7 @@ export default function SingleTagInput({
             data-1p-ignore
             data-lpignore="true"
             data-form-type="other"
-            className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint"
+            className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-faint"
           />
         )}
       </div>
