@@ -21,7 +21,12 @@ export default function LoginPage() {
       provider: "google",
       // Where Supabase sends the browser back once Google has confirmed who
       // this is. That route turns the one-time code into a session cookie.
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        // Without this, Google silently reuses the only account it knows in
+        // this browser, so a second person could never sign in as themselves.
+        queryParams: { prompt: "select_account" },
+      },
     });
     if (error) {
       setError(error.message);
