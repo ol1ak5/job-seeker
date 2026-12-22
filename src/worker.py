@@ -163,7 +163,7 @@ def run_search_job(client, job: dict) -> dict:
     tracks = load_db_tracks(client, user_id)
     if not tracks:
         raise SystemExit(
-            "This account has no saved searches. Set one up on the Settings "
+            "This account has no saved searches. Set one up on the Profile "
             "page before searching.")
     use_tracks(tracks)
 

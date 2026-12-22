@@ -9,6 +9,8 @@
      follow-up) is the only thing on a page that shouts. */
   --color-brand: #1e3a5f;
   --color-brand-soft: #2b5080;
+  /* The light corner of the logo's gradient. */
+  --color-brand-bright: #4a90d9;
   --color-accent: #d97706;
 
   --color-canvas: #ffffff;

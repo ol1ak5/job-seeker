@@ -34,7 +34,7 @@ export default function DashboardToolbar({
           hint={
             !hasCv
               ? "Upload your CV first: every vacancy is scored against it."
-              : "Set up a search first."
+              : "Fill in your profile first."
           }
           initialJob={latestJob}
         >

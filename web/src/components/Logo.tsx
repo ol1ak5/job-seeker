@@ -1,6 +1,6 @@
 /**
  * The mark and the name, the same on every page that shows them. The mark is
- * a briefcase with a tick: a job, found. app/icon.svg draws the same one for
+ * a briefcase with a tick: a job, found, on a gradient. app/icon.svg draws the same one for
  * the browser tab.
  */
 export default function Logo({ size = "base" }: { size?: "base" | "large" }) {
@@ -8,7 +8,7 @@ export default function Logo({ size = "base" }: { size?: "base" | "large" }) {
   return (
     <span className="flex items-center gap-2">
       <span
-        className={`grid place-items-center rounded-lg bg-brand text-white ${
+        className={`grid place-items-center rounded-lg bg-linear-to-br from-brand-bright to-brand text-white ${
           large ? "size-9" : "size-7"
         }`}
       >

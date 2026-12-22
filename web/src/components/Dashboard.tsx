@@ -1,10 +1,10 @@
 import AppHeader from "@/components/AppHeader";
 import DashboardToolbar from "@/components/DashboardToolbar";
 import type { Job } from "@/components/SearchButton";
+import GettingStarted from "@/components/GettingStarted";
 import StatLine from "@/components/StatLine";
 import VacancyTable from "@/components/VacancyTable";
 import type { CustomColumn, Vacancy } from "@/lib/vacancies";
-import Link from "next/link";
 
 export type DashboardProps = {
   userId: string;
@@ -65,19 +65,11 @@ export default function Dashboard({
 
         <div className="mt-8">
           {!error && vacancies.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line p-12 text-center">
-              <p className="font-medium text-ink">No vacancies yet</p>
-              <p className="mt-1 text-sm text-ink-soft">
-                Upload your CV, describe what you are looking for, then run the search.
-              </p>
-              {/* One step at a time: the CV first, since the search needs it. */}
-              <Link
-                href={hasCv ? "/settings" : "/profile"}
-                className="mt-5 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-soft"
-              >
-                {hasCv ? "Set up a search →" : "Upload your CV →"}
-              </Link>
-            </div>
+            <GettingStarted
+              hasCv={hasCv}
+              hasProfile={tracks.length > 0}
+              searched={latestJob?.status === "done"}
+            />
           )}
 
           {vacancies.length > 0 && <VacancyTable

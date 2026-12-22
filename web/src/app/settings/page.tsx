@@ -6,7 +6,7 @@ import { isSessionError } from "@/lib/supabase/session";
 import type { TrackRow } from "@/lib/tracks";
 import { redirect } from "next/navigation";
 
-export const metadata = { title: "Search settings - Job Seeker" };
+export const metadata = { title: "Your profile - Job Seeker" };
 
 export default async function SettingsPage() {
   const supabase = await createClient();
@@ -33,7 +33,7 @@ export default async function SettingsPage() {
       <AppHeader />
 
       <section className="px-4 pt-14 pb-10 sm:px-6 sm:pt-20">
-        <PageIntro title="Search settings." subtitle="What to look for, and what to skip." />
+        <PageIntro title="Your profile." subtitle="What to look for, and what to skip." />
       </section>
 
       <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">

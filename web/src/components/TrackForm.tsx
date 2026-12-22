@@ -92,6 +92,10 @@ export default function TrackForm({
   const filters = draft.data.filters;
   const name = slugify(draft.label);
 
+  // Nothing to save: the form says what the database already holds.
+  const stored = tracks.find((t) => t.id === draft.id);
+  const isSaved = stored !== undefined && JSON.stringify(draftOf(stored)) === JSON.stringify(draft);
+
   function setData(patch: Partial<TrackData>) {
     setDraft((d) => ({ ...d, data: { ...d.data, ...patch } }));
     setStatus(null);
@@ -230,8 +234,9 @@ export default function TrackForm({
 
             <TagInput
               id="locations"
+              places
               label="City"
-              hint="Only vacancies in these cities are kept. Leave empty for any city."
+              hint="Only these cities are kept. Leave empty for any."
               values={filters.locations}
               placeholder="Type a city"
               onChange={(locations) => setFilters({ locations })}
@@ -240,6 +245,7 @@ export default function TrackForm({
 
           <TagInput
             id="authorised_in"
+            places
             label="Where you are authorised to work"
             hint="Remote roles based in other countries are left out, and postings that ask for the right to work elsewhere get a warning. Leave empty to skip this check."
             values={filters.authorised_in}
@@ -331,7 +337,7 @@ export default function TrackForm({
                     max_years_experience: e.target.value ? Number(e.target.value) : null,
                   })
                 }
-                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-sm text-ink outline-none placeholder:font-sans placeholder:text-ink-faint focus:border-brand"
+                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-brand"
               />
             </div>
 
@@ -352,7 +358,7 @@ export default function TrackForm({
                 onChange={(e) =>
                   setFilters({ max_per_company: Number(e.target.value) || 1 })
                 }
-                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-sm text-ink outline-none focus:border-brand"
+                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -380,16 +386,20 @@ export default function TrackForm({
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            disabled={saving}
-            className="cursor-pointer rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+            disabled={saving || isSaved}
+            className={`min-w-32 rounded-full border px-4 py-2 text-sm transition-colors duration-150 ${
+              isSaved
+                ? "border-line text-ink-soft"
+                : "cursor-pointer border-brand bg-brand font-medium text-white hover:bg-brand-soft disabled:opacity-50"
+            }`}
           >
-            {saving ? "Saving..." : draft.id ? "Save changes" : "Create search"}
+            {saving ? "Saving..." : isSaved ? "Saved" : draft.id ? "Save changes" : "Create search"}
           </button>
           {draft.id && (
             <button
               type="button"
               onClick={remove}
-              className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm text-ink-soft transition-colors duration-150 hover:border-red-300 hover:text-red-700"
+              className="cursor-pointer rounded-full border border-line px-4 py-2 text-sm text-ink-soft transition-colors duration-150 hover:border-red-300 hover:text-red-700"
             >
               Delete
             </button>
@@ -397,7 +407,8 @@ export default function TrackForm({
           {status && (
             <p
               role="status"
-              className={`text-sm ${
+              // The button already shows "Saved"; this only announces it.
+              className={`text-sm ${status === "Saved." ? "sr-only" : ""} ${
                 status === "Saved." || status === "Deleted."
                   ? "text-ink-soft"
                   : "text-red-700"
