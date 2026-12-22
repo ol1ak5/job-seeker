@@ -33,6 +33,17 @@ def test_function_exclude():
     assert not title_allowed("Associate Account Executive", F)
 
 
+def test_exclusions_match_whole_words():
+    f = TrackFilters(title_exclude=["intern", "manager", "prácticas"],
+                     function_exclude=["hr "])
+    assert not title_allowed("AI Innovation Intern (Private Banking)", f)
+    assert not title_allowed("Expansion Managers", f)
+    assert not title_allowed("Analista en Prácticas", f)
+    assert not title_allowed("HR Analyst", f)
+    assert title_allowed("International Investment Analyst", f)
+    assert title_allowed("Internal Models Analyst", f)
+
+
 def test_empty_include_allows_anything_not_excluded():
     loose = TrackFilters(title_exclude=["director"])
     assert title_allowed("Anything At All", loose)
@@ -161,14 +172,14 @@ def test_relax_gives_up_experience_and_title_words_first():
     assert loosened.function_exclude == ENERGY.function_exclude
 
 
-def test_the_subject_survives_every_level_but_the_last():
-    """Giving up the subject turns an energy search into a search for anything."""
+def test_the_subject_and_the_exclusions_survive_every_level():
+    """A thin list is better than one full of what the person ruled out."""
     from src.filters import RELAXATIONS, relax
 
-    assert relax(ENERGY, 1).domain_include == ENERGY.domain_include
-    assert relax(ENERGY, 2).domain_include == ENERGY.domain_include
-    assert relax(ENERGY, 2).title_exclude == []
-    assert relax(ENERGY, len(RELAXATIONS)).domain_include == []
+    strict = ENERGY.model_copy(update={"title_exclude": ["manager", "intern"]})
+    for level in range(len(RELAXATIONS) + 1):
+        assert relax(strict, level).domain_include == strict.domain_include
+        assert relax(strict, level).title_exclude == ["manager", "intern"]
 
 
 def test_the_wrong_kind_of_job_is_never_forgiven():
@@ -280,14 +291,14 @@ def test_relax_gives_up_experience_and_title_words_first():
     assert loosened.function_exclude == ENERGY.function_exclude
 
 
-def test_the_subject_survives_every_level_but_the_last():
-    """Giving up the subject turns an energy search into a search for anything."""
+def test_the_subject_and_the_exclusions_survive_every_level():
+    """A thin list is better than one full of what the person ruled out."""
     from src.filters import RELAXATIONS, relax
 
-    assert relax(ENERGY, 1).domain_include == ENERGY.domain_include
-    assert relax(ENERGY, 2).domain_include == ENERGY.domain_include
-    assert relax(ENERGY, 2).title_exclude == []
-    assert relax(ENERGY, len(RELAXATIONS)).domain_include == []
+    strict = ENERGY.model_copy(update={"title_exclude": ["manager", "intern"]})
+    for level in range(len(RELAXATIONS) + 1):
+        assert relax(strict, level).domain_include == strict.domain_include
+        assert relax(strict, level).title_exclude == ["manager", "intern"]
 
 
 def test_the_wrong_kind_of_job_is_never_forgiven():

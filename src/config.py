@@ -82,7 +82,31 @@ def track_from_row(row: dict) -> TrackConfig:
     The jsonb `data` column holds exactly what one YAML block holds, so the
     website and the local file produce identical objects downstream.
     """
-    return TrackConfig(name=row["name"], **(row.get("data") or {}))
+    return with_source_queries(TrackConfig(name=row["name"], **(row.get("data") or {})))
+
+
+# JSearch and Tavily have small monthly allowances, and every page Tavily finds
+# costs a model call, so a search uses only its first few titles there.
+MAX_DERIVED_QUERIES = 3
+
+
+def with_source_queries(cfg: TrackConfig) -> TrackConfig:
+    """Give JSearch and Tavily something to look for.
+
+    The website asks for job titles once and stores them as `queries`, which
+    only Adzuna reads. Without this the other two sources are silently skipped.
+    Queries written for a source by hand are left alone.
+    """
+    titles = cfg.queries[:MAX_DERIVED_QUERIES]
+    city = cfg.filters.locations[0] if cfg.filters.locations else ""
+    update: dict[str, object] = {}
+    if not cfg.jsearch_queries:
+        update["jsearch_queries"] = [f"{t} in {city}" if city else t for t in titles]
+        update["jsearch_country"] = cfg.jsearch_country or cfg.adzuna_country
+    if not cfg.tavily_queries:
+        place = city or cfg.adzuna_country.upper()
+        update["tavily_queries"] = [f"{t} jobs {place}".strip() for t in titles]
+    return cfg.model_copy(update=update)
 
 
 def load_db_tracks(client, user_id: str) -> dict[str, TrackConfig]:

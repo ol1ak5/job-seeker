@@ -84,6 +84,28 @@ def test_track_from_row_uses_the_same_shape_as_yaml():
     assert cfg.filters.locations == ["madrid"]
 
 
+def test_a_website_track_searches_every_source():
+    """The form asks for titles once; only Adzuna used to receive them."""
+    cfg = track_from_row({"name": "inv", "data": {
+        "adzuna_country": "es",
+        "queries": ["investment analyst", "esg analyst", "fund analyst", "risk analyst"],
+        "filters": {"locations": ["Madrid"]},
+    }})
+    assert cfg.jsearch_queries == [
+        "investment analyst in Madrid", "esg analyst in Madrid", "fund analyst in Madrid"]
+    assert cfg.jsearch_country == "es"
+    assert cfg.tavily_queries[0] == "investment analyst jobs Madrid"
+    assert len(cfg.tavily_queries) == 3
+
+
+def test_queries_written_for_a_source_are_kept():
+    cfg = track_from_row({"name": "inv", "data": {
+        "queries": ["a"], "jsearch_queries": ["mine"], "jsearch_country": "us",
+        "tavily_queries": ["also mine"]}})
+    assert cfg.jsearch_queries == ["mine"] and cfg.jsearch_country == "us"
+    assert cfg.tavily_queries == ["also mine"]
+
+
 def test_track_from_row_tolerates_a_half_filled_form():
     """Nothing in the form is mandatory except the name."""
     cfg = track_from_row({"name": "new-track", "data": {}})

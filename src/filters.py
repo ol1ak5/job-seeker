@@ -17,6 +17,16 @@ def _matches_any(text: str, needles: list[str]) -> bool:
     return any(needle.lower() in lowered for needle in needles)
 
 
+def _names_any(title: str, words: list[str]) -> bool:
+    """Whole words only, singular or plural.
+
+    An exclusion throws a vacancy away, so "intern" must catch "AI Intern" and
+    leave "International Analyst" alone.
+    """
+    return any(re.search(rf"(?<!\w){re.escape(word.strip())}(?:e?s)?(?!\w)", title, re.I)
+               for word in words if word.strip())
+
+
 # Consultancies advertise level ranges: "Consultants to Managers - Commodity
 # Trading" is open from Consultant upwards, so the seniority word after "to"
 # must not disqualify the posting.
@@ -25,9 +35,9 @@ LEVEL_RANGE = re.compile(
 
 
 def title_allowed(title: str, f: TrackFilters) -> bool:
-    if _matches_any(title, f.function_exclude):
+    if _names_any(title, f.function_exclude):
         return False
-    if _matches_any(title, f.title_exclude) and not LEVEL_RANGE.search(title):
+    if _names_any(title, f.title_exclude) and not LEVEL_RANGE.search(title):
         return False
     if f.title_include:
         return _matches_any(title, f.title_include)
@@ -185,19 +195,14 @@ def remote_reaches_you(vacancy: Vacancy, f: TrackFilters) -> bool:
 
 # What each round of loosening gives up, in order.
 #
-# Experience limits go first: a stated "5+ years" is a wish, not a wall. Title
-# words follow, because guessing how an employer worded a heading is the least
-# reliable guess in the list.
+# Only the guesses about wording: a stated "5+ years" is a wish, not a wall, and
+# how an employer words a heading is the least reliable guess in the list.
 #
-# The subject-matter check is alone on the last rung, and function_exclude is on
-# none of them. Those two are not guesses about wording - they are what the
-# search is about and what it is never about. Giving up the subject turns an
-# energy search into a search for any analyst anywhere, which is how a cyber
-# security role ends up on an energy list.
+# The subject and both exclusion lists are never given up. They are what the
+# search is about and what the person said they do not want. Giving them up to
+# fill a thin list put managers and interns in front of an investment analyst.
 RELAXATIONS = (
     ("max_years_experience", "title_include"),
-    ("title_exclude",),
-    ("domain_include",),
 )
 
 
@@ -225,7 +230,7 @@ def apply_filters(vacancies: list[Vacancy],
     kept: list[Vacancy] = []
     per_company: dict[str, int] = {}
     for vacancy in vacancies:
-        if _matches_any(vacancy.title, f.function_exclude):
+        if _names_any(vacancy.title, f.function_exclude):
             dropped["function"] += 1
             continue
         if not title_allowed(vacancy.title, f):
