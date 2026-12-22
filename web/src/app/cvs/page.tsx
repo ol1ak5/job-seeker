@@ -1,3 +1,4 @@
+import { enDash } from "@/lib/dash";
 import AppHeader from "@/components/AppHeader";
 import PageIntro from "@/components/PageIntro";
 import "@/app/cv.css";
@@ -53,7 +54,13 @@ export default async function CvsPage({
   if (isSessionError(error)) {
     redirect("/login");
   }
-  const cvs = (data ?? []) as unknown as Cv[];
+  const cvs = ((data ?? []) as unknown as Cv[]).map((cv) => ({
+    ...cv,
+    vacancies: cv.vacancies && {
+      title: enDash(cv.vacancies.title),
+      company: enDash(cv.vacancies.company),
+    },
+  }));
   const single = vacancy ? cvs[0]?.vacancies : null;
 
   return (

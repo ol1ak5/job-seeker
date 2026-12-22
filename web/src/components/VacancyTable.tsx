@@ -44,7 +44,7 @@ const COLUMNS: Column[] = [
   { key: "status", label: "Status", width: 7.5 },
   { key: "applied", label: "Applied", width: 7.5 },
   { key: "notes", label: "Notes", width: 6 },
-  { key: "cv", label: "CV", width: 8 },
+  { key: "cv", label: "CV", width: 9.5 },
 ];
 // Sized so that one column of your own still fits the page beside the rest.
 const CUSTOM_WIDTH_REM = 7.5;
@@ -60,7 +60,7 @@ function scoreTone(score: number | null) {
 
 /** "12 Aug" reads faster in a column than "2026-08-12". */
 function shortDate(value: string | null) {
-  if (!value) return "—";
+  if (!value) return "–";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
@@ -488,21 +488,12 @@ export default function VacancyTable({
                           <path d="M6 3h7v7M13 3L6.5 9.5M11 9v4H3V5h4" strokeLinecap="round" />
                         </svg>
                       </a>
-                      {viewingRemoved ? (
+                      {viewingRemoved && (
                         <button
                           onClick={() => markRemoved([v.id], false)}
                           className="ml-auto shrink-0 cursor-pointer text-xs text-brand transition-colors duration-150 hover:text-brand-soft"
                         >
                           Restore
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => markRemoved([v.id], true)}
-                          aria-label={`Remove ${v.title} from the list`}
-                          title="Remove from the list"
-                          className="ml-auto shrink-0 cursor-pointer text-ink-faint opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:text-red-700 focus-visible:opacity-100"
-                        >
-                          ×
                         </button>
                       )}
                     </span>
@@ -517,7 +508,7 @@ export default function VacancyTable({
                   </td>
                   <td className={`${cell} text-ink-soft`}>
                     <span className="block truncate" data-full={v.location ?? undefined}>
-                      {v.location || "—"}
+                      {v.location || "–"}
                     </span>
                   </td>
                   <td className={`${cell} text-ink-soft`}>{shortDate(v.created_at ?? null)}</td>
@@ -528,7 +519,7 @@ export default function VacancyTable({
                         value={status}
                         onChange={(e) => changeStatus(v.id, e.target.value)}
                         aria-label={`Status for ${v.title}`}
-                        className="cursor-pointer appearance-none bg-transparent pr-5 text-sm font-medium outline-none"
+                        className="cursor-pointer appearance-none bg-transparent pr-5 text-sm font-medium"
                       >
                         {STATUSES.map((s) => (
                           <option key={s.value} value={s.value}>
@@ -579,7 +570,19 @@ export default function VacancyTable({
                   </td>
 
                   <td className={cell}>
-                    <TailorButton vacancyId={v.id} hasCv={Boolean(v.cvs?.length)} />
+                    <span className="flex items-center justify-between gap-2">
+                      <TailorButton vacancyId={v.id} hasCv={Boolean(v.cvs?.length)} />
+                      {!viewingRemoved && (
+                        <button
+                          onClick={() => markRemoved([v.id], true)}
+                          aria-label={`Remove ${v.title} from the list`}
+                          title="Remove from the list"
+                          className="shrink-0 cursor-pointer px-1 text-base leading-none text-ink-faint transition-colors duration-150 hover:text-red-700"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </span>
                   </td>
 
                   {columns.map((c) => (

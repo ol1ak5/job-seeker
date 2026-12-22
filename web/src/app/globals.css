@@ -9,8 +9,6 @@
      follow-up) is the only thing on a page that shouts. */
   --color-brand: #1e3a5f;
   --color-brand-soft: #2b5080;
-  /* The light corner of the logo's gradient. */
-  --color-brand-bright: #4a90d9;
   --color-accent: #d97706;
 
   --color-canvas: #ffffff;
@@ -36,11 +34,14 @@ body {
 }
 
 /* Keyboard users must always see where they are. Removing focus rings is the
-   single most common accessibility failure in dashboards. */
-:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-  border-radius: 2px;
+   single most common accessibility failure in dashboards. In the base layer
+   so that a text field, which turns its own border blue instead, can opt out
+   with outline-none. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
 }
 
 /* Respect the system setting for people who get motion sickness. */

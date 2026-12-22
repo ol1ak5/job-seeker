@@ -1,3 +1,5 @@
+import { enDash } from "./dash";
+
 /**
  * Facts about a vacancy that both halves of the app need.
  *
@@ -39,6 +41,20 @@ export type Vacancy = {
   /** Set when you removed it from the list; absent before migration 0007. */
   hidden_at?: string | null;
 };
+
+/** The vacancy with the short dash in everything written outside the site. */
+export function withEnDashes(vacancy: Vacancy): Vacancy {
+  const all = (points: string[] | null) => points?.map(enDash) ?? null;
+  return {
+    ...vacancy,
+    title: enDash(vacancy.title),
+    company: enDash(vacancy.company),
+    location: vacancy.location && enDash(vacancy.location),
+    matching_points: all(vacancy.matching_points),
+    gaps: all(vacancy.gaps),
+    flags: all(vacancy.flags),
+  };
+}
 
 export function statusOf(vacancy: Vacancy): string {
   return vacancy.applications?.[0]?.status ?? "interested";

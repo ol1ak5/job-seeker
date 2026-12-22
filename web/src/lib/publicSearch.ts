@@ -1,3 +1,4 @@
+import { enDash } from "./dash";
 import { COUNTRIES } from "./tracks";
 
 /**
@@ -165,8 +166,8 @@ function range(lo: unknown, hi: unknown): string | null {
 export function fromAdzuna(item: Record<string, unknown>, index: number): DemoVacancy {
   return {
     id: String(item.id ?? index),
-    title: plain(item.title),
-    company: String((item.company as { display_name?: string })?.display_name || "Unknown"),
+    title: enDash(plain(item.title)),
+    company: enDash(String((item.company as { display_name?: string })?.display_name || "Unknown")),
     location: String((item.location as { display_name?: string })?.display_name || ""),
     posted: item.created ? String(item.created).slice(0, 10) : null,
     salary: range(item.salary_min, item.salary_max),
@@ -182,8 +183,8 @@ export function fromJsearch(job: Record<string, unknown>, index: number): DemoVa
     .join(", ");
   return {
     id: String(job.job_id ?? index),
-    title: plain(job.job_title),
-    company: String(job.employer_name || "Unknown"),
+    title: enDash(plain(job.job_title)),
+    company: enDash(String(job.employer_name || "Unknown")),
     location,
     posted: job.job_posted_at_datetime_utc
       ? String(job.job_posted_at_datetime_utc).slice(0, 10)

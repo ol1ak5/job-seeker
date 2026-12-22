@@ -1,11 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#4a90d9"/>
-      <stop offset="1" stop-color="#1e3a5f"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="8" fill="url(#tile)"/>
+  <clipPath id="tile"><rect width="32" height="32" rx="8"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#1e3a5f"/>
+    <g transform="scale(.5)" fill="#fff">
+      <path opacity=".12" d="M0 34C12 26 22 28 32 34s22 8 32 0v30H0Z"/>
+      <path opacity=".14" d="M0 45c10-6 20-5 32 0s22 6 32-1v20H0Z"/>
+      <path opacity=".18" d="M0 55c12-5 22-4 32 0s20 4 32-1v10H0Z"/>
+    </g>
+  </g>
   <g transform="translate(4 4)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <rect x="4" y="7.5" width="16" height="11.5" rx="2"/>
     <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5"/>

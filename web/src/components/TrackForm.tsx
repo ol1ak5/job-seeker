@@ -1,5 +1,6 @@
 "use client";
 
+import SingleTagInput from "@/components/SingleTagInput";
 import TagInput from "@/components/TagInput";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -36,25 +37,19 @@ function CountryInput({ code, onChange }: { code: string; onChange: (code: strin
 
   return (
     <div>
-      <label htmlFor="search-country" className="block text-sm font-medium text-ink">
-        Country
-      </label>
-      <p className="mt-0.5 text-xs text-ink-faint">The country where the search looks for jobs.</p>
-      <input
-        id="search-country"
-        name="search-country"
+      <SingleTagInput
+        id="country"
+        label="Country"
+        hint="The country where the search looks for jobs."
         value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          const match = countryCode(e.target.value);
+        shown={COUNTRIES.find((c) => c.code === typed)?.name}
+        complete={covered}
+        placeholder="Type a country"
+        onChange={(next) => {
+          setText(next);
+          const match = countryCode(next);
           onChange(match && COUNTRIES.some((c) => c.code === match) ? match : "");
         }}
-        placeholder="Type a country"
-        autoComplete="off"
-        data-1p-ignore
-        data-lpignore="true"
-        data-form-type="other"
-        className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
       />
       {text.trim() !== "" && !covered && (
         <p className="mt-1 text-xs leading-relaxed text-red-700">
@@ -204,26 +199,17 @@ export default function TrackForm({
         className="space-y-6"
       >
         <Frame className="space-y-4 p-5">
-          <div>
-            <label htmlFor="label" className="block text-sm font-medium text-ink">
-              What are you looking for?
-            </label>
-            <input
-              id="label"
-              name="search-label"
-              autoComplete="off"
-              data-1p-ignore
-              data-lpignore="true"
-              data-form-type="other"
-              value={draft.label}
-              onChange={(e) => {
-                setDraft((d) => ({ ...d, label: e.target.value }));
-                setStatus(null);
-              }}
-              placeholder="Type a job title or field"
-              className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
-            />
-          </div>
+          <SingleTagInput
+            key={`label-${draft.id ?? "new"}`}
+            id="label"
+            label="What are you looking for?"
+            value={draft.label}
+            placeholder="Type a job title or field"
+            onChange={(label) => {
+              setDraft((d) => ({ ...d, label }));
+              setStatus(null);
+            }}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <CountryInput
