@@ -2,6 +2,8 @@ import csv
 import datetime
 import pathlib
 import re
+from collections import Counter
+from urllib.parse import quote
 
 from src.models import Vacancy
 
@@ -28,6 +30,26 @@ def dedupe_in_run(vacancies: list[Vacancy]) -> list[Vacancy]:
         if k not in kept or len(v.title.strip()) < len(kept[k].title.strip()):
             kept[k] = v
     return list(kept.values())
+
+
+def distinct_urls(vacancies: list[Vacancy]) -> list[Vacancy]:
+    """Give each vacancy an address of its own.
+
+    A page listing several jobs gives them all the page's address, while the
+    database keeps one row per address and refuses a batch that repeats one.
+    The added part also makes a browser scroll to the job on that page.
+    """
+    shared = {url for url, n in Counter(v.url for v in vacancies).items() if n > 1}
+
+    def part(text: str) -> str:
+        return "text=" + quote(" ".join(text.split()), safe="").replace("-", "%2D")
+
+    return [
+        v.model_copy(update={"url": f"{v.url}{'' if '#' in v.url else '#'}"
+                                    f":~:{part(v.title)}&{part(v.company)}"})
+        if v.url in shared else v
+        for v in vacancies
+    ]
 
 
 def filter_by_age(vacancies: list[Vacancy], days: int,

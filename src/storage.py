@@ -76,7 +76,7 @@ def save_results(track: str, scored: list[ScoredVacancy], errors: list[str],
         if days is not None:
             run_id = save_run(client, user_id, track, days, limit or 0,
                               dropped or {}, errors)
-        save_vacancies(client, user_id, run_id, track, scored)
+        save_vacancies(client, user_id, run_id, track, scored, errors)
         if run_id:
             finish_run(client, run_id)
     except SystemExit:
@@ -100,7 +100,12 @@ def save_run(client, user_id: str, track: str, days: int, limit: int,
 
 
 def save_vacancies(client, user_id: str, run_id: str, track: str,
-                   scored: list[ScoredVacancy]) -> int:
+                   scored: list[ScoredVacancy],
+                   errors: list[str] | None = None) -> int:
+    """Save them together, or one by one when the database refuses the batch.
+
+    One bad row makes it refuse all of them, and each has cost a model call.
+    """
     rows = []
     for item in scored:
         v = item.vacancy
@@ -117,7 +122,8 @@ def save_vacancies(client, user_id: str, run_id: str, track: str,
             "salary": v.salary,
             "url": v.url,
             "source": v.source,
-            "description": v.description[:20000],
+            # Postgres text cannot hold a null character; some PDFs contain them.
+            "description": v.description.replace("\x00", "")[:20000],
             "score": item.score.score if item.score else None,
             "verdict": item.score.verdict if item.score else None,
             "matching_points": item.score.matching_points if item.score else [],
@@ -126,8 +132,24 @@ def save_vacancies(client, user_id: str, run_id: str, track: str,
         })
     if not rows:
         return 0
-    client.table("vacancies").upsert(rows, on_conflict="user_id,url").execute()
-    return len(rows)
+    def write(batch: list[dict]) -> None:
+        client.table("vacancies").upsert(batch, on_conflict="user_id,url").execute()
+
+    try:
+        write(rows)
+        return len(rows)
+    except Exception as exc:
+        print(f"Saving {len(rows)} together failed, trying one by one: "
+              f"{str(exc)[:300]}", flush=True)
+    saved = 0
+    for row in rows:
+        try:
+            write([row])
+            saved += 1
+        except Exception as exc:
+            if errors is not None:
+                errors.append(f"supabase: {row['title'][:60]}: {exc}")
+    return saved
 
 
 def save_profile(client, user_id: str, profile: dict, name: str = "master") -> None:

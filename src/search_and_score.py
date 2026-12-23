@@ -12,7 +12,8 @@ import pathlib
 import time
 
 from src.config import TrackConfig, load_tracks, load_watchlist
-from src.dedupe import assign_ids, dedupe_in_run, filter_by_age, filter_seen
+from src.dedupe import (assign_ids, dedupe_in_run, distinct_urls,
+                        filter_by_age, filter_seen)
 from src.filters import (RELAXATIONS, apply_filters,
                          authorisation_note, relax)
 from src.models import ScoredVacancy, Vacancy
@@ -23,6 +24,9 @@ from src.settings import load_settings
 from src.sources.adzuna import search_adzuna
 from src.sources.ats_boards import fetch_board
 from src.writers import cache_vacancy, write_csv, write_md
+
+
+SAVE_NOTE = "Some of the vacancies found could not be saved. Run the search again."
 
 
 def log(message: str) -> None:
@@ -74,7 +78,7 @@ def dedupe(vacancies: list[Vacancy], days: int, today: datetime.date,
     survives is the pool the selection step draws from, however many times it
     has to draw.
     """
-    vacs = dedupe_in_run(vacancies)
+    vacs = distinct_urls(dedupe_in_run(vacancies))
     vacs = filter_by_age(vacs, days, today)
     runs_dir = out_dir / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
@@ -195,6 +199,14 @@ def run_search(track: str, days: int, limit: int, scorer,
     selected, dropped = select_with_loosening(pool, cfg, track, limit, today, out_dir)
     log(f"{len(selected)} pass the filters and will be scored")
     scored = score(selected, cfg, scorer, profile_path, errors, notes)
+    before = len(errors)
     path = write_output(scored, track, days, limit, today, out_dir, errors, dropped)
-    log(f"Search '{track}': {len(scored)} saved")
+    # Saving is the last step, so whatever it adds is about saving.
+    failures = errors[before:]
+    for failure in failures:
+        log(f"Saving failed: {failure[:300]}")
+    if failures and notes is not None and SAVE_NOTE not in notes:
+        notes.append(SAVE_NOTE)
+    log(f"Search '{track}': {len(scored)} scored, "
+        f"{'not all saved' if failures else 'all saved'}")
     return path

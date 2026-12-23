@@ -48,6 +48,25 @@ def test_run_search_source_failure_isolated(tmp_path, monkeypatch):
     assert "Source problems" in md_path.read_text()
 
 
+def test_a_failed_save_is_said_out_loud(tmp_path, monkeypatch, capsys):
+    """It used to log "10 saved" while the account received nothing."""
+    from src.search_and_score import SAVE_NOTE
+
+    monkeypatch.setattr("src.search_and_score._collect_vacancies",
+                        lambda track, days, limit, client, errors: [
+                            Vacancy(title="Energy Analyst", company="C", url="u",
+                                    source="s", location="Madrid", description="d")])
+    monkeypatch.setattr("src.storage.save_results",
+                        lambda track, scored, errors, **_: errors.append("supabase: refused"))
+    notes: list[str] = []
+    run_search("energy", days=14, limit=30, scorer=fake_scorer, out_dir=tmp_path,
+               today=datetime.date(2026, 8, 15),
+               profile_path="profile/example_profile.yaml", notes=notes)
+    assert notes == [SAVE_NOTE]
+    out = capsys.readouterr().out
+    assert "refused" in out and "not all saved" in out
+
+
 def test_run_search_uses_profile_path(tmp_path, monkeypatch):
     import shutil
     alt = tmp_path / "alt_profile.yaml"

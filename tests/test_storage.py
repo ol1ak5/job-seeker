@@ -125,6 +125,34 @@ def test_save_vacancies_maps_fields():
     assert second["score"] is None and second["verdict"] is None
 
 
+class RefusingTable(FakeTable):
+    """Refuses any write that contains the row at the address https://bad."""
+    def execute(self):
+        if any(row["url"] == "https://bad" for row in self.payload):
+            raise RuntimeError("refused")
+        return super().execute()
+
+
+def test_one_bad_row_does_not_lose_the_others():
+    client = FakeClient()
+    client.table = lambda name: RefusingTable(client.log, name)
+    errors: list[str] = []
+    saved = save_vacancies(client, "user-1", "run-1", "energy",
+                           [vac("https://job/1"), vac("https://bad"), vac("https://job/2")],
+                           errors)
+    assert saved == 2
+    assert [p[0]["url"] for _, p, _ in client.log] == ["https://job/1", "https://job/2"]
+    assert len(errors) == 1 and "refused" in errors[0]
+
+
+def test_null_characters_are_dropped():
+    client = FakeClient()
+    item = vac()
+    item.vacancy.description = "a\x00b"
+    save_vacancies(client, "user-1", "run-1", "energy", [item])
+    assert client.log[0][1][0]["description"] == "ab"
+
+
 def test_finish_run_sets_status():
     client = FakeClient()
     finish_run(client, "run-1", status="done")

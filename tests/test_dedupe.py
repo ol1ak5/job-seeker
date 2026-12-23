@@ -1,7 +1,8 @@
 import csv
 import datetime
 
-from src.dedupe import assign_ids, dedupe_in_run, filter_by_age, filter_seen
+from src.dedupe import (assign_ids, dedupe_in_run, distinct_urls,
+                        filter_by_age, filter_seen)
 from src.models import Vacancy
 
 TODAY = datetime.date(2026, 8, 15)
@@ -24,6 +25,19 @@ def test_dedupe_in_run_merges_language_copies_and_keeps_the_plain_one():
         vac("M&A Analyst (Remote)", "FeverUp"),
     ])
     assert [v.title for v in out] == ["M&A Analyst", "M&A Analyst (Remote)"]
+
+
+def test_jobs_from_one_page_get_their_own_address():
+    page = "https://firm.com/careers"
+    out = distinct_urls([
+        Vacancy(title="Impact Analyst", company="Blue", url=page, source="tavily"),
+        Vacancy(title="Credit Analyst - PE", company="Blue", url=page, source="tavily"),
+        Vacancy(title="Other", company="Red", url="https://red.com/1", source="s"),
+    ])
+    assert len({v.url for v in out}) == 3
+    assert out[0].url == page + "#:~:text=Impact%20Analyst&text=Blue"
+    assert out[1].url == page + "#:~:text=Credit%20Analyst%20%2D%20PE&text=Blue"
+    assert out[2].url == "https://red.com/1"
 
 
 def test_filter_seen_ignores_language_notes(tmp_path):
