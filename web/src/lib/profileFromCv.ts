@@ -70,14 +70,17 @@ Use the CV's own section titles and order. Put a job's location in subheading an
 Return ONLY a single JSON object - no markdown fences, no commentary before or after.`;
 }
 
-function parseProfile(raw: string): Profile {
-  let text = raw.trim();
+/** The JSON in a model's answer, with or without a code fence around it. */
+export function parseJson(raw: string): unknown {
+  const text = raw.trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (fenced) text = fenced[1].trim();
+  return JSON.parse(fenced ? fenced[1].trim() : text);
+}
 
+function parseProfile(raw: string): Profile {
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    data = parseJson(raw);
   } catch {
     throw new CvNotUnderstood(
       "The model did not return a readable profile. Try uploading again.",
@@ -92,46 +95,51 @@ function parseProfile(raw: string): Profile {
   return profile;
 }
 
-export async function profileFromCv(
-  cvText: string,
-  tracks: string[],
-): Promise<Profile> {
+/**
+ * One question to Gemini, asked of each model in turn until one answers.
+ * Returns the text, which may be empty.
+ */
+export async function askGemini(contents: string, models: string[]): Promise<string> {
   const apiKey = (process.env.GOOGLE_API_KEY ?? "").trim().replace(/^['"]|['"]$/g, "");
   if (!apiKey) {
     throw new CvNotUnderstood("CV reading is not configured on this deployment.");
   }
 
   const ai = new GoogleGenAI({ apiKey });
-  const contents = `${instructions(tracks.length ? tracks : ["general"])}
-
-CV TEXT:
-${cvText.slice(0, 20000)}
-
-Produce the profile now.`;
-
-  let response;
   let lastError: unknown;
   // Each model gets a second try when Gemini is only overloaded.
-  const attempts = MODELS.flatMap((model) => [model, model]);
+  const attempts = models.flatMap((model) => [model, model]);
   for (const [i, model] of attempts.entries()) {
     if (i % 2 === 1 && !isBusy(lastError)) continue;
     if (i % 2 === 1) await new Promise((resolve) => setTimeout(resolve, 3000));
     try {
-      response = await ai.models.generateContent({ model, contents });
-      break;
+      const response = await ai.models.generateContent({ model, contents });
+      return response.text ?? "";
     } catch (error) {
       lastError = error;
       // Logged so the deployment's logs say what Gemini answered.
-      console.error(`Reading a CV with ${model} failed:`, String(error).slice(0, 500));
+      console.error(`Asking ${model} failed:`, String(error).slice(0, 500));
       if (!isRefusal(error)) throw error;
     }
   }
-  if (!response) {
-    throw new GeminiQuota(quotaMessage(lastError) ?? "Gemini did not answer. Try again later.");
-  }
+  throw new GeminiQuota(quotaMessage(lastError) ?? "Gemini did not answer. Try again later.");
+}
 
-  if (!response.text) {
+export async function profileFromCv(
+  cvText: string,
+  tracks: string[],
+): Promise<Profile> {
+  const answer = await askGemini(
+    `${instructions(tracks.length ? tracks : ["general"])}
+
+CV TEXT:
+${cvText.slice(0, 20000)}
+
+Produce the profile now.`,
+    MODELS,
+  );
+  if (!answer) {
     throw new CvNotUnderstood("The model returned nothing. Try uploading again.");
   }
-  return parseProfile(response.text);
+  return parseProfile(answer);
 }

@@ -12,7 +12,8 @@ import {
   type TrackRow,
 } from "@/lib/tracks";
 import { countryCode } from "@/lib/publicSearch";
-import { useState } from "react";
+import type { Suggestion } from "@/lib/searchFromCv";
+import { useEffect, useRef, useState } from "react";
 import Section from "@/components/Section";
 
 const FIELD =
@@ -76,9 +77,12 @@ function CountryInput({ code, onChange }: { code: string; onChange: (code: strin
 export default function TrackForm({
   initialTracks,
   userId,
+  hasCv,
 }: {
   initialTracks: TrackRow[];
   userId: string;
+  /** Whether there is a CV to fill the form in from. */
+  hasCv: boolean;
 }) {
   const [tracks, setTracks] = useState(initialTracks);
   const [draft, setDraft] = useState<Draft>(() =>
@@ -86,6 +90,11 @@ export default function TrackForm({
   );
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const startFromCv = hasCv && initialTracks.length === 0;
+  const [filling, setFilling] = useState(startFromCv);
+  const [fillNote, setFillNote] = useState<{ text: string; failed: boolean } | null>(null);
+  // Some fields keep what is being typed to themselves; a new key resets them.
+  const [fills, setFills] = useState(0);
 
   const filters = draft.data.filters;
   const name = slugify(draft.label);
@@ -106,6 +115,42 @@ export default function TrackForm({
     }));
     setStatus(null);
   }
+
+  /** Fills the form in from the CV. Nothing is stored until it is saved. */
+  async function fillFromCv() {
+    let note = { text: "Could not reach the server.", failed: true };
+    try {
+      const response = await fetch("/api/profile/suggest", { method: "POST" });
+      const body = await response.json();
+      if (!response.ok) {
+        note = { text: body.error ?? "Could not read your CV.", failed: true };
+      } else {
+        const { label, data, filters: suggested } = body as Suggestion;
+        setDraft((d) => ({
+          ...d,
+          label,
+          data: { ...d.data, ...data, filters: { ...d.data.filters, ...suggested } },
+        }));
+        setFills((n) => n + 1);
+        note = {
+          text: "Filled in from your CV, not saved yet. Check each field and add where you are authorised to work.",
+          failed: false,
+        };
+      }
+    } catch {
+      // The note already says it.
+    }
+    setFillNote(note);
+    setFilling(false);
+  }
+
+  // The first search starts from the CV; later ones are for something else.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startFromCv || started.current) return;
+    started.current = true;
+    fillFromCv();
+  }, [startFromCv]);
 
   async function save() {
     if (!name) {
@@ -142,6 +187,7 @@ export default function TrackForm({
       return [...rest, saved].sort((a, b) => a.name.localeCompare(b.name));
     });
     setDraft(draftOf(saved));
+    setFillNote(null);
     setStatus("Saved.");
   }
 
@@ -174,7 +220,9 @@ export default function TrackForm({
           return (
             <button
               key={track?.id ?? "new"}
+              disabled={filling}
               onClick={() => {
+                setFillNote(null);
                 setDraft(track ? draftOf(track) : blankDraft());
                 setStatus(null);
               }}
@@ -191,6 +239,29 @@ export default function TrackForm({
         })}
       </nav>
 
+      {(filling || fillNote) && (
+        <p
+          role="status"
+          className={`mx-auto mb-11 max-w-xl text-center text-[15px] leading-relaxed text-balance ${
+            fillNote?.failed ? "text-red-700" : "text-ink-soft"
+          }`}
+        >
+          {filling ? "Filling this in from your CV..." : fillNote?.text}
+          {!filling && fillNote?.failed && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilling(true);
+                fillFromCv();
+              }}
+              className="ml-2 cursor-pointer text-brand hover:underline"
+            >
+              Try again
+            </button>
+          )}
+        </p>
+      )}
+
       {/* ------------------------------------------------------------ the form */}
       <form
         onSubmit={(e) => {
@@ -198,10 +269,11 @@ export default function TrackForm({
           save();
         }}
       >
+        <fieldset disabled={filling} className="min-w-0 transition-opacity duration-150 disabled:opacity-50">
         <Section title="The search" text="What it is called and where it looks.">
           <div className="space-y-5">
             <SingleTagInput
-              key={`label-${draft.id ?? "new"}`}
+              key={`label-${draft.id ?? "new"}-${fills}`}
               id="label"
               label="Name"
               hint="What you are looking for, in a few words."
@@ -215,7 +287,7 @@ export default function TrackForm({
 
             <div className="grid gap-x-7 gap-y-5 sm:grid-cols-2">
               <CountryInput
-                key={draft.id ?? "new"}
+                key={`${draft.id ?? "new"}-${fills}`}
                 code={draft.data.adzuna_country}
                 onChange={(adzuna_country) => setData({ adzuna_country })}
               />
@@ -406,6 +478,7 @@ export default function TrackForm({
             )}
           </div>
         </Section>
+        </fieldset>
       </form>
     </div>
   );

@@ -74,13 +74,14 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
   }
 
   async function remove() {
-    if (!confirm("Delete your CV from this site? Vacancies already found stay.")) return;
+    if (!confirm("Delete your CV from this site? Your profile and the vacancies already found stay.")) return;
     setBusy(true);
     const response = await fetch("/api/profile", { method: "DELETE" });
     setBusy(false);
     if (response.ok) {
       setProfile(null);
       setJustSaved(false);
+      setFileName(null);
     } else {
       setError("Could not delete.");
     }
@@ -119,7 +120,17 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
           >
             Choose a file
           </label>
-          <span className="text-[15px] text-ink-faint">{fileName ?? "No file chosen"}</span>
+          {profile && (
+            <button
+              type="button"
+              onClick={remove}
+              disabled={busy}
+              className="cursor-pointer rounded-full border border-line px-5 py-2.5 text-sm text-ink-soft transition-colors duration-150 hover:border-red-300 hover:text-red-700 disabled:opacity-50"
+            >
+              Delete my CV
+            </button>
+          )}
+          <span className="text-[15px] text-ink-faint">{fileName ?? (profile ? "" : "No file chosen")}</span>
           {busy && (
             <span className="text-sm text-brand" role="status">
               Reading the CV...
@@ -224,18 +235,6 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
               {textStatus}
             </p>
           )}
-        </Section>
-      )}
-
-      {profile && (
-        <Section>
-          <button
-            onClick={remove}
-            disabled={busy}
-            className="cursor-pointer text-sm text-ink-faint transition-colors duration-150 hover:text-red-700"
-          >
-            Delete my CV
-          </button>
         </Section>
       )}
     </div>

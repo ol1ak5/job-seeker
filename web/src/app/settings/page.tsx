@@ -19,10 +19,10 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  const { data, error } = await supabase
-    .from("tracks")
-    .select("id, name, label, data, enabled")
-    .order("name");
+  const [{ data, error }, { data: cv }] = await Promise.all([
+    supabase.from("tracks").select("id, name, label, data, enabled").order("name"),
+    supabase.from("profiles").select("name").eq("name", "master").maybeSingle(),
+  ]);
 
   if (isSessionError(error)) {
     redirect("/login");
@@ -42,7 +42,7 @@ export default async function SettingsPage() {
             Could not load your searches: {error.message}
           </p>
         ) : (
-          <TrackForm initialTracks={(data ?? []) as TrackRow[]} userId={user.id} />
+          <TrackForm initialTracks={(data ?? []) as TrackRow[]} userId={user.id} hasCv={Boolean(cv)} />
         )}
       </div>
     </main>

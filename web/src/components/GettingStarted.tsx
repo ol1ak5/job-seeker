@@ -27,7 +27,7 @@ export default function GettingStarted({
     },
     {
       title: "Fill in your profile",
-      body: "The job titles you want, the country and city, and what to leave out.",
+      body: "The jobs you want and what to leave out. It is filled in from your CV, for you to check.",
       done: hasProfile,
       href: "/settings",
       action: "Fill in your profile →",
@@ -51,12 +51,12 @@ export default function GettingStarted({
   const current = steps[next];
 
   return (
-    <section aria-labelledby="getting-started" className="mx-auto max-w-3xl pt-6 text-center">
+    <section aria-labelledby="getting-started" className="border-t border-line pt-16 text-center">
       <h2 id="getting-started" className="text-2xl font-semibold tracking-tight text-ink">
         Three steps to your first vacancies
       </h2>
 
-      <ol className="mt-8 grid grid-cols-3 gap-3">
+      <ol className="mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-3">
         {steps.map((step, i) => (
           <li key={step.title} aria-current={i === next ? "step" : undefined}>
             <span
@@ -75,7 +75,7 @@ export default function GettingStarted({
         ))}
       </ol>
 
-      <p className="mx-auto mt-8 max-w-md leading-relaxed text-balance text-ink-soft">
+      <p className="mx-auto mt-12 max-w-xl leading-relaxed text-balance text-ink-soft">
         {current.body}
       </p>
       {current.href && (

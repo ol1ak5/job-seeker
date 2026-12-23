@@ -59,9 +59,21 @@ export default function TagInput({
   return (
     // The hint is a tooltip, so that the page stays a clean list of fields.
     <div title={hint}>
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
-        {label}
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className="block text-sm font-medium text-ink">
+          {label}
+        </label>
+        {values.length > 1 && (
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            aria-label={`Clear all: ${label}`}
+            className="shrink-0 cursor-pointer text-sm text-ink-faint transition-colors duration-150 hover:text-red-700"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="sr-only">
           {hint}

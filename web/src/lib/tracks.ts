@@ -60,11 +60,6 @@ export const COUNTRIES = [
 /** Words that mean "remote" across the languages the sources publish in. */
 const REMOTE_TERMS = ["remote", "fully remote", "teletrabajo", "remoto", "work from home"];
 
-/** Titles nobody at analyst or associate level should be shown. */
-const SENIOR_TITLES = [
-  "director", "head of", "vp", "vice president", "chief", "partner", "principal",
-];
-
 export function emptyTrack(): TrackData {
   return {
     // No country is assumed: the person types theirs, and saving asks for it.
@@ -74,7 +69,7 @@ export function emptyTrack(): TrackData {
     filters: {
       title_include: [],
       domain_include: [],
-      title_exclude: [...SENIOR_TITLES],
+      title_exclude: [],
       function_exclude: [],
       max_years_experience: null,
       locations: [],
