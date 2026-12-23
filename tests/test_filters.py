@@ -33,6 +33,16 @@ def test_function_exclude():
     assert not title_allowed("Associate Account Executive", F)
 
 
+def test_a_short_keyword_has_to_start_a_word():
+    f = TrackFilters(domain_include=["esg"], title_include=["esg", "energy"])
+    assert not domain_allowed(vac(title="Analista", description="Gestión de riesgos"), f)
+    assert domain_allowed(vac(title="Analista", description="Criterios ESG."), f)
+    assert domain_allowed(vac(title="Analyst", description="non-ESG and ESG-linked"), f)
+    assert not title_allowed("Analista de Riesgos", f)
+    assert title_allowed("ESG Analyst", f)
+    assert title_allowed("Bioenergy Analyst", f)      # long keywords still match inside
+
+
 def test_exclusions_match_whole_words():
     f = TrackFilters(title_exclude=["intern", "manager", "prácticas"],
                      function_exclude=["hr "])

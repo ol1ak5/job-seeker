@@ -17,6 +17,25 @@ def _matches_any(text: str, needles: list[str]) -> bool:
     return any(needle.lower() in lowered for needle in needles)
 
 
+def _mentions_any(text: str, words: list[str]) -> bool:
+    """Is any of these keywords in the text?
+
+    A long keyword counts inside a longer word, so "energy" finds "bioenergy".
+    One of up to four letters has to start a word: "esg" is also in the middle
+    of "riesgo", which nearly every finance posting in Spanish contains.
+    """
+    lowered = text.lower()
+    for word in (w.strip().lower() for w in words):
+        if not word:
+            continue
+        if len(word) > 4:
+            if word in lowered:
+                return True
+        elif re.search(rf"(?<!\w){re.escape(word)}", lowered):
+            return True
+    return False
+
+
 def _names_any(title: str, words: list[str]) -> bool:
     """Whole words only, singular or plural.
 
@@ -40,7 +59,7 @@ def title_allowed(title: str, f: TrackFilters) -> bool:
     if _names_any(title, f.title_exclude) and not LEVEL_RANGE.search(title):
         return False
     if f.title_include:
-        return _matches_any(title, f.title_include)
+        return _mentions_any(title, f.title_include)
     return True
 
 
@@ -53,7 +72,7 @@ def domain_allowed(vacancy: Vacancy, f: TrackFilters) -> bool:
     """
     if not f.domain_include:
         return True
-    return _matches_any(f"{vacancy.title} {vacancy.description}", f.domain_include)
+    return _mentions_any(f"{vacancy.title} {vacancy.description}", f.domain_include)
 
 
 # Where a posting says you must already be allowed to work. The capture group
