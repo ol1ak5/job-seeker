@@ -56,7 +56,7 @@ function instructions(tracks: string[]) {
   return `You convert a CV into a structured profile. Output ONLY data that appears in the CV - never invent employers, dates, metrics, skills or qualifications. Omit anything the CV does not state.
 
 Schema:
-- contact: {name, details: [strings - location, phone, email, links]}
+- contact: {name, details: [strings - location, phone, email, links]}. Write a link as [label](address), taking its address from LINKS IN THE FILE when the CV shows only a label such as LinkedIn. That list is not a section of the CV
 - headline: {default: '<one-line positioning that fits any role>', variants: {<track>: '<one-line positioning>'}} with a variant for each of these tracks: ${tracks.join(", ")}
 - sections: ordered list; each {title, type, items, tracks?} where type is:
   * entries - jobs/projects: items have heading, subheading?, dates?, bullets[{default: text}], subitems?

@@ -1,5 +1,6 @@
 "use client";
 
+import { parseInline } from "@/lib/cvMarkdown";
 import { ACCEPTED } from "@/lib/cvText";
 import type { Profile } from "@/lib/profileFromCv";
 import { currentSectionText } from "@/lib/profileText";
@@ -159,7 +160,28 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
             {profile.contact?.name || "No name found"}
           </p>
           <p className="mt-0.5 text-[15px] text-ink-soft">
-            {(profile.contact?.details ?? []).join(" · ") || "No contact details found"}
+            {profile.contact?.details?.length
+              ? profile.contact.details.map((detail, i) => (
+                  <span key={i}>
+                    {i > 0 && " · "}
+                    {parseInline(String(detail)).map((piece, j) =>
+                      piece.kind === "link" ? (
+                        <a
+                          key={j}
+                          href={piece.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-brand hover:underline"
+                        >
+                          {piece.text}
+                        </a>
+                      ) : (
+                        piece.text
+                      ),
+                    )}
+                  </span>
+                ))
+              : "No contact details found"}
           </p>
 
           {profile.sections.length === 0 ? (

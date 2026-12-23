@@ -27,7 +27,12 @@ ADAPT_PROMPT = ChatPromptTemplate.from_messages([
      "terms for work the bullet already describes. A bullet with nothing to "
      "mirror stays word for word as in the profile. Never swap a word for a "
      "synonym just to vary it ('Prepared' must not become 'Drafted').\n"
-     "- Never split one bullet into two or merge two into one.\n\n"
+     "- Never split one bullet into two or merge two into one.\n"
+     "- Never raise what the candidate did: 'Monitored portfolio companies' "
+     "must not become 'Executed portfolio management', and 'data analysis' "
+     "must not become 'market research'.\n"
+     "- Borrowed terms are written like the rest of the sentence, in lower "
+     "case unless they are names.\n\n"
      "LAYOUT RULES:\n"
      "- Follow this skeleton EXACTLY, including every blank line. Without the "
      "blank lines the document renders as one run-on paragraph:\n"
@@ -74,8 +79,8 @@ ADAPT_PROMPT = ChatPromptTemplate.from_messages([
      "the items inside each category in the profile's order too. You may drop "
      "an item that is irrelevant to the vacancy, but never reorder items and "
      "never add a tool that is missing from the profile.\n"
-     "- Emphasize the profile content most relevant to this vacancy; trim "
-     "the least relevant bullets rather than shortening all of them."),
+     "- Emphasize the profile content most relevant to this vacancy.\n"
+     "- {page_space}"),
     ("human",
      "CANDIDATE PROFILE:\n{profile}\n\n"
      "TARGET VACANCY:\nTitle: {title}\nCompany: {company}\n\n"

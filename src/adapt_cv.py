@@ -29,6 +29,69 @@ def tailored_filename(vacancy_company: str, vacancy_title: str, person_name: str
             f"_{_slug(vacancy_title)}_{_joined_name(person_name)}.md")
 
 
+# The page of web/src/app/cv.css, in points: A4 less its margins, 13pt a line.
+_PAGE_HEIGHT, _LINE, _LINE_CHARS = 768, 13, 115
+
+
+def page_fill(markdown: str) -> float:
+    """Roughly what part of one page a CV takes: 0.8 leaves a fifth empty."""
+    height = 0.0
+    for line in markdown.splitlines():
+        text = line.strip()
+        if not text:
+            continue
+        if text.startswith("# "):
+            height += 25
+        elif text.startswith("## "):
+            height += 27
+        elif text.startswith("### "):
+            height += 21
+        else:
+            height += -(-len(text) // _LINE_CHARS) * _LINE + 3
+    return height / _PAGE_HEIGHT
+
+
+def page_space(profile_text: str) -> str:
+    """What to do about the length, told to the writer in plain words."""
+    fill = page_fill(profile_text)
+    if fill > 0.95:
+        return ("The profile fills the page. Trim the least relevant bullets "
+                "rather than shortening all of them.")
+    # Half of the free lines go to the summary; the PDF enlarges the rest.
+    free_lines = (1 - fill) * _PAGE_HEIGHT / _LINE
+    words = min(100, round(50 + free_lines / 2 * 16, -1))
+    return (f"The profile fills only about {fill:.0%} of the page. Keep every "
+            f"section and every bullet, and use the free space for the opening "
+            f"summary: write it as one paragraph of about {words:.0f} words aimed "
+            f"at this vacancy. Say which of the candidate's sectors, kinds of "
+            f"work, tools, languages and results matter for it, using only facts "
+            f"from the profile, and no praise such as 'passionate' or 'proven "
+            f"track record'. If the profile has no summary, add it as the first "
+            f"section, `## Summary`.")
+
+
+_EMAIL = re.compile(r"(?<![\w.:/\[(+-])[\w.+-]+@[\w-]+\.[\w.-]*\w")
+_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+
+
+def with_contact_links(markdown: str, profile: dict) -> str:
+    """Make the contact line clickable, whatever the model did with it.
+
+    An address is copied from the profile, never left to the model: it may
+    write the label alone, or an address that does not exist.
+    """
+    head, mark, body = markdown.partition("\n## ")
+    for detail in profile.get("contact", {}).get("details", []):
+        value = detail if isinstance(detail, str) else str(detail.get("value", ""))
+        for label, url in _LINK.findall(value):
+            link = f"[{label}]({url})"
+            name = re.escape(label)
+            head = re.sub(rf"\[{name}\]\([^)]*\)|(?<![\w\[/.]){name}(?![\w\]/.])",
+                          lambda _: link, head, count=1, flags=re.I)
+    head = _EMAIL.sub(lambda m: f"[{m[0]}](mailto:{m[0]})", head)
+    return head + mark + body
+
+
 def adapt_cv_markdown(vacancy, cfg, profile: dict, llm=None) -> str:
     """Rewrite the profile as a CV aimed at one vacancy.
 
@@ -37,17 +100,18 @@ def adapt_cv_markdown(vacancy, cfg, profile: dict, llm=None) -> str:
     site and the command line then produce the same document from the same
     prompt, instead of two versions drifting apart.
     """
+    profile_text = profile_to_text(profile, cfg)
     messages = ADAPT_PROMPT.format_messages(
-        profile=profile_to_text(profile, cfg),
+        profile=profile_text,
+        page_space=page_space(profile_text),
         track=cfg.name,
-        section_order=cfg.cv_sections,
+        section_order=cfg.cv_sections or "as in the profile",
         title=vacancy.title,
         company=vacancy.company,
         description=vacancy.description[:12000],
     )
-    if llm is not None:
-        return message_text(llm.invoke(messages))
-    return message_text(_invoke_with_fallback(messages))
+    reply = llm.invoke(messages) if llm is not None else _invoke_with_fallback(messages)
+    return with_contact_links(message_text(reply), profile)
 
 
 # The CV is the one piece of writing worth the stronger model, but the free

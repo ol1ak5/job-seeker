@@ -15,7 +15,7 @@ class FakeLLM:
 
 def test_prompt_forbids_invention():
     msgs = ADAPT_PROMPT.format_messages(
-        profile="P", track="ai", section_order="S",
+        profile="P", track="ai", section_order="S", page_space="",
         title="T", company="C", description="D")
     joined = " ".join(m.content for m in msgs).lower()
     assert "never invent" in joined or "do not invent" in joined
@@ -23,7 +23,7 @@ def test_prompt_forbids_invention():
 
 def test_prompt_asks_to_mirror_vacancy_vocabulary():
     msgs = ADAPT_PROMPT.format_messages(
-        profile="P", track="energy", section_order="S",
+        profile="P", track="energy", section_order="S", page_space="",
         title="T", company="C", description="D")
     joined = " ".join(m.content for m in msgs).lower()
     assert "vocabulary" in joined and "do not rewrite them" in joined
@@ -85,7 +85,7 @@ def test_run_adapt_cv_accepts_profile_path(tmp_path):
 
 def test_prompt_requires_name_heading_and_keeps_the_profiles_own_lines():
     msgs = ADAPT_PROMPT.format_messages(
-        profile="P", track="energy", section_order="S",
+        profile="P", track="energy", section_order="S", page_space="",
         title="T", company="C", description="D")
     joined = " ".join(m.content for m in msgs).lower()
     assert "full name from the profile" in joined
@@ -126,3 +126,39 @@ def test_cv_falls_back_to_the_scoring_model_when_the_first_one_fails(monkeypatch
 
     assert tried == list(adapt.CV_MODELS)
     assert "From the fallback" in out
+
+
+def test_a_short_profile_asks_for_a_fuller_summary():
+    from src.adapt_cv import page_fill, page_space
+
+    short = "# A B\n" + "\n".join(["- " + "x" * 200] * 20)
+    long = "# A B\n" + "\n".join(["- " + "x" * 200] * 40)
+    assert page_fill(short) < 0.95 < page_fill(long)
+    assert "summary" in page_space(short) and "every bullet" in page_space(short)
+    assert "Trim" in page_space(long) and "summary" not in page_space(long)
+
+
+LINKED = {"contact": {"name": "A B", "details": [
+    "Madrid", "a.b@example.com", "[Linkedin](https://linkedin.com/in/ab)"]}}
+
+
+def test_the_contact_line_gets_its_links_back():
+    from src.adapt_cv import with_contact_links
+
+    out = with_contact_links(
+        "# A B\n\n**Analyst**\n\nMadrid · a.b@example.com · LinkedIn\n\n"
+        "## Work\n- Wrote LinkedIn posts, a.b@example.com", LINKED)
+    head, body = out.split("\n## ")
+    assert "[a.b@example.com](mailto:a.b@example.com)" in head
+    assert "[Linkedin](https://linkedin.com/in/ab)" in head
+    assert "](" not in body                        # only the contact line changes
+
+
+def test_an_invented_address_is_replaced_and_a_good_line_left_alone():
+    from src.adapt_cv import with_contact_links
+
+    good = ("# A B\n\n[a.b@example.com](mailto:a.b@example.com) | "
+            "[Linkedin](https://linkedin.com/in/ab)\n\n## Work")
+    assert with_contact_links(good, LINKED) == good
+    wrong = good.replace("linkedin.com/in/ab", "linkedin.com/in/someone-else")
+    assert with_contact_links(wrong, LINKED) == good

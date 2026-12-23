@@ -13,6 +13,33 @@ import type { Browser } from "puppeteer-core";
  * irrelevant, which is the whole point.
  */
 
+/** What the margins below leave for the text, in CSS pixels (96 to the inch). */
+const MM = 96 / 25.4;
+const TEXT_WIDTH = 178 * MM;
+const TEXT_HEIGHT = 271 * MM;
+
+/** 10pt text becomes 9.2pt at the least and 11.5pt at the most. */
+const SMALLEST = 0.92;
+const LARGEST = 1.15;
+
+/**
+ * How much to enlarge a CV so that it fills its page, or shrink one that runs
+ * a few lines over. One that cannot fit on a single page keeps its size.
+ *
+ * `heightAt` lays the text out at a width and says how tall it came out: larger
+ * text wraps sooner, so the height has to be measured, not multiplied.
+ */
+export async function fitToPage(
+  heightAt: (width: number) => Promise<number>,
+): Promise<number> {
+  for (let percent = LARGEST * 100; percent >= SMALLEST * 100; percent -= 1) {
+    const scale = Math.round(percent) / 100;
+    // One pixel to spare, or rounding can push the last line to a second page.
+    if ((await heightAt(TEXT_WIDTH / scale)) * scale <= TEXT_HEIGHT - 1) return scale;
+  }
+  return 1;
+}
+
 const A4 = { format: "a4" as const, margin: { top: "13mm", right: "16mm", bottom: "13mm", left: "16mm" } };
 
 async function launch(): Promise<Browser> {
@@ -41,7 +68,18 @@ export async function renderPdf(html: string): Promise<Uint8Array> {
     // The font decides where every justified line breaks. Measuring before it
     // is ready paginates the document against the fallback face.
     await page.evaluateHandle("document.fonts.ready");
-    return await page.pdf({ ...A4, printBackground: false, preferCSSPageSize: false });
+    await page.emulateMediaType("print");
+    const scale = await fitToPage((width) =>
+      page.evaluate((px) => {
+        document.body.style.margin = "0";
+        document.body.style.width = `${px}px`;
+        return document.body.getBoundingClientRect().height;
+      }, width),
+    );
+    await page.evaluate(() => {
+      document.body.style.width = "";
+    });
+    return await page.pdf({ ...A4, scale, printBackground: false, preferCSSPageSize: false });
   } finally {
     await browser.close();
   }
