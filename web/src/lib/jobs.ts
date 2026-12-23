@@ -9,7 +9,7 @@
  */
 export const STALE_MINUTES = 25;
 
-export const STALE_ERROR = "The search stopped without finishing. Run it again.";
+export const STALE_ERROR = "It stopped without finishing. Try again.";
 
 type JobLike = { status: string; created_at: string; error: string | null };
 

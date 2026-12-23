@@ -1,7 +1,7 @@
 import Dashboard from "@/components/Dashboard";
 import Landing from "@/components/Landing";
 import type { Job } from "@/components/SearchButton";
-import { settle } from "@/lib/jobs";
+import { settle, staleSince } from "@/lib/jobs";
 import { createClient } from "@/lib/supabase/server";
 import { isSessionError } from "@/lib/supabase/session";
 import { statusOf, withEnDashes, type Vacancy } from "@/lib/vacancies";
@@ -38,7 +38,7 @@ export default async function HomePage() {
       .select(`*, applications(${["status", "applied_at", "notes", ...fields].join(", ")}), cvs(id)`)
       .order("score", { ascending: false, nullsFirst: false });
 
-  const [full, { data: trackRows }, { data: jobRows }, columnsResult, { count: cvCount }] =
+  const [full, { data: trackRows }, { data: jobRows }, columnsResult, { count: cvCount }, { data: cvJobRows }] =
     await Promise.all([
       loadVacancies(["applied_text", "extra"]),
       supabase.from("tracks").select("name").order("name"),
@@ -57,6 +57,13 @@ export default async function HomePage() {
         .order("created_at"),
       // Every vacancy is scored against the CV, so a search without one fails.
       supabase.from("profiles").select("name", { count: "exact", head: true }),
+      // CVs under way, so that a reloaded page still says "Writing...".
+      supabase
+        .from("jobs")
+        .select("id, payload")
+        .eq("kind", "adapt")
+        .in("status", ["queued", "running"])
+        .gte("created_at", staleSince()),
     ]);
 
   let result = full;
@@ -111,6 +118,9 @@ export default async function HomePage() {
       appliedTextReady={appliedTextReady}
       customColumns={customColumns}
       customColumnsReady={customColumnsReady}
+      cvJobs={Object.fromEntries(
+        (cvJobRows ?? []).map((job) => [job.payload?.vacancy_id, job.id]),
+      )}
     />
   );
 }

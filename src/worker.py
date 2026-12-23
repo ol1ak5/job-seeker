@@ -260,7 +260,7 @@ def run_adapt_job(client, job: dict) -> dict:
 
 HANDLERS = {"search": run_search_job, "adapt": run_adapt_job}
 
-CUT_OFF = "The search stopped without finishing. Run it again."
+CUT_OFF = "It stopped without finishing. Try again."
 
 
 def fail_unfinished(client, job_id: str) -> bool:

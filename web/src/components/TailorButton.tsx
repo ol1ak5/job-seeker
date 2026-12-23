@@ -1,73 +1,77 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 /**
  * Ask the engine to rewrite the CV for one vacancy.
  *
  * The same machinery as the search button - a job row, a runner, a poll - but
- * one model call rather than thirty, so it comes back in well under a minute.
+ * one model call rather than thirty, so it comes back in about a minute.
  */
 export default function TailorButton({
   vacancyId,
   hasCv,
+  runningJob = null,
 }: {
   vacancyId: string;
   hasCv: boolean;
+  /** The job already writing this CV when the page was loaded. */
+  runningJob?: string | null;
 }) {
-  const [state, setState] = useState<"idle" | "working" | "failed">("idle");
+  const [jobId, setJobId] = useState<string | null>(runningJob);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Still "Writing..." until the refreshed page brings the finished CV.
+  const [refreshing, startRefresh] = useTransition();
+  const working = starting || jobId !== null || refreshing;
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    if (!jobId) return;
+    const timer = setInterval(async () => {
+      // A poll that fails is not an answer: the next one asks again.
+      const poll = await fetch(`/api/jobs?id=${jobId}`).catch(() => null);
+      if (!poll?.ok) return;
+      const { job } = await poll.json();
+      if (job?.status === "queued" || job?.status === "running") return;
 
-  async function start() {
-    setState("working");
-    setError(null);
-
-    const response = await fetch("/api/jobs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "adapt", vacancy_id: vacancyId }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setState("failed");
-      setError(data.error ?? "Could not start.");
-      return;
-    }
-
-    timer.current = setInterval(async () => {
-      const poll = await fetch("/api/jobs");
-      if (!poll.ok) return;
-      const { adapt } = await poll.json();
-      if (!adapt || adapt.status === "queued" || adapt.status === "running") return;
-
-      if (timer.current) clearInterval(timer.current);
-      if (adapt.status === "failed") {
-        setState("failed");
-        setError(adapt.error?.split("\n").slice(-2).join(" ").slice(0, 200) ?? null);
+      setJobId(null);
+      if (job?.status === "done") {
+        startRefresh(() => router.refresh());
       } else {
-        setState("idle");
-        router.refresh();
+        setError(
+          job?.error?.trim().split("\n").slice(-1)[0].slice(0, 200) ||
+            "The CV could not be written.",
+        );
       }
     }, 4000);
+    return () => clearInterval(timer);
+  }, [jobId, router]);
+
+  async function start() {
+    setStarting(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "adapt", vacancy_id: vacancyId }),
+      });
+      const data = await response.json();
+      if (!response.ok) setError(data.error ?? "Could not start.");
+      else setJobId(data.job.id);
+    } catch {
+      setError("Could not reach the server.");
+    }
+    setStarting(false);
   }
 
-  // Small pills, like "Tailor CV" in the example on the front page. A failure
-  // shows as the tooltip and colour rather than a line of text, so the row
-  // keeps its height.
+  // Small pills, like "Tailor CV" in the example on the front page.
   const pill =
     "cursor-pointer rounded-full border px-3 py-1 text-xs transition-colors duration-150 disabled:opacity-50";
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+    <span className="inline-flex flex-wrap items-center gap-2 whitespace-nowrap">
       {hasCv && (
         <a
           href={`/cvs?vacancy=${vacancyId}`}
@@ -78,17 +82,17 @@ export default function TailorButton({
       )}
       <button
         onClick={start}
-        disabled={state === "working"}
-        title={error ?? (hasCv ? "Write another CV for this vacancy" : "Write a CV for this vacancy")}
+        disabled={working}
+        title={hasCv ? "Write another CV for this vacancy" : "Write a CV for this vacancy. It takes about a minute."}
         className={
-          hasCv && state !== "failed"
+          hasCv && !error
             ? "cursor-pointer text-xs text-ink-faint transition-colors duration-150 hover:text-brand disabled:opacity-50"
-            : `${pill} ${state === "failed" ? "border-red-200 text-red-700" : "border-line text-ink-soft hover:border-brand/40 hover:text-brand"}`
+            : `${pill} ${error ? "border-red-200 text-red-700" : "border-line text-ink-soft hover:border-brand/40 hover:text-brand"}`
         }
       >
-        {state === "working" ? (
+        {working ? (
           "Writing..."
-        ) : state === "failed" ? (
+        ) : error ? (
           "Retry"
         ) : hasCv ? (
           "Redo"
@@ -96,6 +100,11 @@ export default function TailorButton({
           "Tailor CV"
         )}
       </button>
+      {error && (
+        <span role="status" className="w-full max-w-44 text-xs whitespace-normal text-red-700">
+          {error}
+        </span>
+      )}
     </span>
   );
 }

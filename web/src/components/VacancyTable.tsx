@@ -86,6 +86,7 @@ export default function VacancyTable({
   appliedTextReady = true,
   lastSearchAt = null,
   newSince = null,
+  cvJobs = {},
   customColumns = [],
   customColumnsReady = true,
 }: {
@@ -102,6 +103,8 @@ export default function VacancyTable({
    * has not seen before, so anything saved after this came from that search.
    */
   newSince?: string | null;
+  /** CVs being written right now: job id by vacancy id. */
+  cvJobs?: Record<string, string>;
 }) {
   const first = (v: Vacancy) => v.applications?.[0];
   const initial = (pick: (v: Vacancy) => string) =>
@@ -570,7 +573,11 @@ export default function VacancyTable({
 
                   <td className={cell}>
                     <span className="flex items-center justify-between gap-2">
-                      <TailorButton vacancyId={v.id} hasCv={Boolean(v.cvs?.length)} />
+                      <TailorButton
+                        vacancyId={v.id}
+                        hasCv={Boolean(v.cvs?.length)}
+                        runningJob={cvJobs[v.id]}
+                      />
                       {!viewingRemoved && (
                         <button
                           onClick={() => markRemoved([v.id], true)}

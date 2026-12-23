@@ -20,6 +20,8 @@ export type DashboardProps = {
   customColumns?: CustomColumn[];
   /** False until the database has migration 0006. */
   customColumnsReady?: boolean;
+  /** CVs being written right now: job id by vacancy id. */
+  cvJobs?: Record<string, string>;
 };
 
 /**
@@ -41,6 +43,7 @@ export default function Dashboard({
   appliedTextReady = true,
   customColumns = [],
   customColumnsReady = true,
+  cvJobs,
 }: DashboardProps) {
   return (
     <main className="min-h-screen">
@@ -78,6 +81,7 @@ export default function Dashboard({
               appliedTextReady={appliedTextReady}
               customColumns={customColumns}
               customColumnsReady={customColumnsReady}
+              cvJobs={cvJobs}
               lastSearchAt={latestJob?.status === "done" ? latestJob.finished_at : null}
               newSince={latestJob?.status === "done" ? latestJob.created_at : null}
             />}

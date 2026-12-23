@@ -102,17 +102,18 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Which vacancy?" }, { status: 400 });
   }
 
-  // One of each kind at a time. Two searches would read the same boards and
-  // score the same vacancies on the same allowance; two CVs for the same
-  // vacancy would just cost twice.
-  const { data: pending } = await supabase
+  // One search at a time: two would read the same boards and score the same
+  // vacancies on the same allowance. CVs may be written side by side, but two
+  // for the same vacancy would just cost twice.
+  let running = supabase
     .from("jobs")
     .select("id")
     .eq("kind", kind)
     .in("status", ["queued", "running"])
     // One the runner never closed is not running: see lib/jobs.
-    .gte("created_at", staleSince())
-    .limit(1);
+    .gte("created_at", staleSince());
+  if (kind === "adapt") running = running.eq("payload->>vacancy_id", body.vacancy_id);
+  const { data: pending } = await running.limit(1);
 
   if (pending?.length) {
     return Response.json(
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
         error:
           kind === "search"
             ? "A search is already running. Wait for it to finish."
-            : "A CV is already being written. Wait for it to finish.",
+            : "This CV is already being written. Reload the page in a minute.",
       },
       { status: 409 },
     );
@@ -160,7 +161,7 @@ export async function POST(request: NextRequest) {
   return Response.json({ job });
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -170,15 +171,18 @@ export async function GET() {
     return Response.json({ error: "Sign in first." }, { status: 401 });
   }
 
-  const { data } = await supabase
+  // Several CVs can be under way, so each button asks about its own job; the
+  // search button asks for the latest search.
+  const id = request.nextUrl.searchParams.get("id");
+  const jobs = supabase
     .from("jobs")
-    .select("id, kind, status, error, result, created_at, finished_at")
-    .order("created_at", { ascending: false })
-    .limit(4);
+    .select("id, kind, status, error, result, created_at, finished_at");
+  const { data, error } = await (id
+    ? jobs.eq("id", id)
+    : jobs.eq("kind", "search").order("created_at", { ascending: false }).limit(1));
+  if (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
 
-  const jobs = data ?? [];
-  return Response.json({
-    job: settle(jobs.find((j) => j.kind === "search") ?? null),
-    adapt: settle(jobs.find((j) => j.kind === "adapt") ?? null),
-  });
+  return Response.json({ job: settle(data?.[0] ?? null) });
 }
