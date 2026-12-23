@@ -175,7 +175,8 @@ export default function ProfileUpload({ initial }: { initial: Profile | null }) 
                   <li key={section.title} className="rounded-lg border border-field bg-field px-4 py-2.5 transition-colors duration-150 has-[textarea:focus]:border-brand">
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex items-baseline gap-3 text-[15px] font-medium text-ink">
-                        {section.title}
+                        {/* A CV may mix styles; the tailored CV prints them in capitals too. */}
+                        <span className="uppercase">{section.title}</span>
                         {corrected && (
                           <span className="text-sm font-normal text-ink-faint">
                             Corrected
